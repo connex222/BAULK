@@ -66,4 +66,31 @@ assert(Math.abs(hit.point[0] - (-2 * R)) < 1e-6);
 
 // Every rack fits on every table.
 for (const t of TABLES) assert.strictEqual(rackSpots(t).length, 15);
+// Playback: an object ball must not move on screen before the white (or another ball) reaches it,
+// and at the moment of contact the two balls must be touching, at any power.
+{
+  const { buildTracks, at } = require('../lib/playback');
+  const Rules = require('../lib/rules');
+  let checked = 0;
+  for (const t of TABLES) for (const power of [0.3, 1]) {
+    const balls = Rules.rack(t, 'eightball');
+    const cue = balls.find(b => b.id === 0), apex = balls.filter(b => b.id).sort((a, b) => Math.hypot(a.x - cue.x, a.y - cue.y) - Math.hypot(b.x - cue.x, b.y - cue.y))[0];
+    const res = simulate(t, balls, { dir: [apex.x - cue.x, apex.y - cue.y], speed: require('../lib/physics').powerToSpeed(power), side: 0, top: 0 });
+    const tracks = buildTracks(balls, res);
+    for (const b of balls) {
+      if (!b.id) continue;
+      const firstKey = res.keys.find(k => k[1] === b.id || k[4] === b.id);
+      if (!firstKey) continue;
+      const tr = tracks.get(b.id);
+      for (let s = 0; s < 40; s++) {
+        const tt = firstKey[0] * 0.8 * s / 40, p = at(tr, tt);
+        assert(Math.hypot(p[0] - b.x, p[1] - b.y) < 1.5e-3, t.id + ' ball ' + b.id + ' moved at ' + tt.toFixed(3) + 's before it was hit at ' + firstKey[0] + 's');
+      }
+      const pa = at(tracks.get(firstKey[1]), firstKey[0]), pb = at(tracks.get(firstKey[4]), firstKey[0]);
+      assert(Math.abs(Math.hypot(pa[0] - pb[0], pa[1] - pb[1]) - 2 * R) < 1e-3, 'balls touch at the moment of contact on ' + t.id);
+      checked++;
+    }
+  }
+  assert(checked > 100, 'checked enough balls (' + checked + ')');
+}
 console.log('physics: OK');

@@ -42,7 +42,7 @@ const TYPES = {
   '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.txt': 'text/plain'
 };
 const ROUTES = { '/': 'index.html', '/tv': 'tv.html', '/phone': 'phone.html' };
-const SHARED = { '/shared/tables.js': path.join(__dirname, 'lib', 'tables.js') };
+const SHARED = { '/shared/tables.js': path.join(__dirname, 'lib', 'tables.js'), '/shared/playback.js': path.join(__dirname, 'lib', 'playback.js') };
 const CATALOG = JSON.stringify({
   modes: Rules.MODES, options: Rules.OPTIONS,
   tables: TABLE_LIST.map(t => ({ id: t.id, name: t.name, blurb: t.blurb, pockets: t.pocketCount })),
@@ -180,7 +180,7 @@ function handleShoot(room, player, m) {
   });
   g.shotNo++;
   room.phase = 'rolling';
-  room.shot = { shotNo: g.shotNo, start: g.balls.map(b => ({ ...b })), rec: { frames: res.frames, frameStep: res.frameStep, events: res.events, duration: res.duration }, shooter: player.id, a, p, sx, sy };
+  room.shot = { shotNo: g.shotNo, start: g.balls.map(b => ({ ...b })), rec: { frames: res.frames, keys: res.keys, frameStep: res.frameStep, events: res.events, duration: res.duration }, shooter: player.id, a, p, sx, sy };
   room.aim = null;
   touch(room);
   broadcast(room, { t: 'shot', ...room.shot });

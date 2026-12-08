@@ -1,6 +1,6 @@
 # BAULK: Master Game, Graphics and Sound Bible
 
-**One document, three builders.** Claude owns code, physics and rules. Creative Claw (or ChatGPT) owns the portraits, sounds and the caller's voice. If something here changes, update this file first.
+**One document, three builders.** Claude owns code, physics and rules. Creative Claw (or ChatGPT) owns the portraits and sounds (and any future announcer voice. If something here changes, update this file first.
 
 ---
 
@@ -49,7 +49,7 @@ BAULK (rhymes with "fork": the line you break from) is a TV + phone party pool g
 
 ## 4. Sound (Creative Claw)
 
-**Done:** all 23 sounds are in `public/assets/sfx/`. Put replacement files there as **MP3**. Every file is optional: anything missing uses the built-in modelled sound. Keep files **dry, close-mic'd, no music, no reverb tails**, trimmed tight to the start of the sound (the game syncs them to the physics to the millisecond).
+**Done:** the sounds are in `public/assets/sfx/`. The impact sounds were cleaned up (hiss and hum tails cut so each is a crisp hit; `cue_strike_2` and `cushion_2` were unusable and were rebuilt from the good takes). Put replacement files there as **MP3**. Every file is optional: anything missing uses the built-in modelled sound. Keep files **dry, close-mic'd, no music, no reverb tails**, trimmed tight to the start of the sound (the game syncs them to the physics to the millisecond).
 
 | File | Length | What it is | Creative Claw prompt |
 |---|---|---|---|
@@ -57,7 +57,7 @@ BAULK (rhymes with "fork": the line you break from) is a TV + phone party pool g
 | `cushion_1.mp3`, `cushion_2.mp3` | 0.2–0.4 s | Ball hitting a cushion | "A pool ball thudding into the rubber cushion of a slate pool table, dull muffled thump with slight wood resonance, close mic, dry" |
 | `pocket_drop_1.mp3`, `pocket_drop_2.mp3` | 1–1.5 s | Ball dropping into a pocket and rolling down the return | "A pool ball dropping into a corner pocket then rolling down the internal ball-return gully and knocking against other balls, close mic, dry" |
 | `cue_strike_1.mp3`, `cue_strike_2.mp3` | 0.1–0.2 s | Leather cue tip on the cue ball | "Leather cue tip striking a pool cue ball, crisp short tock, close mic, dry" |
-| `break_1.mp3` | 1.5–2.5 s | A big break | "Powerful pool break: cue strike then the full rack of balls exploding apart with many clicks and cushion thuds, close mic, dry" |
+| ~~`break_1.mp3`~~ | n/a | Not used | Removed: a recorded break had its own clicks baked in that did not match the balls on screen. The break is now made of the real collision sounds, each timed by the physics. |
 | `rolling_loop.mp3` | 2–4 s, seamless loop | Balls rolling over cloth | "Seamless loop of pool balls rolling softly over baize cloth, low rumble, no clicks" |
 | `crowd_cheer.mp3` | 2–3 s | Pub crowd cheer | "Small friendly pub crowd cheering a great pool shot, British, warm" |
 | `crowd_roar.mp3` | 3–4 s | Big roar | "Packed pub erupting in a huge roar and applause after an incredible trick shot" |
@@ -84,7 +84,7 @@ Either drop the MP3/PNG files straight into `public/assets/...`, **or** list the
 
 ## 5. The caller
 
-The TV uses the browser's British voice for call-outs (table name, "Shaun to break", "Double!", "Foul", "Game shot!", the winner). Recorded caller clips can replace it later in the same way OCHE does.
+No spoken caller. The browser's built-in voice sounded robotic, so it was removed: call-outs (DOUBLE!, FOUL, GAME SHOT!) are shown big on the TV and the crowd sounds react. A real recorded announcer could be added later as MP3 files.
 
 ## 6. Rules summary
 

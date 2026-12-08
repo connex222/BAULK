@@ -13,7 +13,6 @@
     cushion: ['cushion_1', 'cushion_2'],
     pocket: ['pocket_drop_1', 'pocket_drop_2'],
     cue: ['cue_strike_1', 'cue_strike_2'],
-    breakshot: ['break_1'],
     roll: ['rolling_loop'],
     cheer: ['crowd_cheer'], roar: ['crowd_roar'], groan: ['crowd_groan'], ooh: ['crowd_ooh'], applause: ['crowd_applause'],
     join: ['ui_join'], turn: ['ui_turn'], win: ['sting_win'], foul: ['sting_foul'],
@@ -106,7 +105,7 @@
       for (const n of names) {
         fetch('/assets/sfx/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(ab => {
           if (!ab) return;
-          return new Promise(res => ctx.decodeAudioData(ab, res, () => res(null))).then(b => { if (b) (samples[key] = samples[key] || []).push(b); if (key === 'ambience' && b) loopAmbience(); if (key === 'music' && b && musicWanted) music(true); });
+          return new Promise(res => ctx.decodeAudioData(ab, res, () => res(null))).then(b => { if (b) (samples[key] = samples[key] || []).push(b); if (key === 'ambience' && b) loopAmbience(); if (key === 'roll' && b) useRollingSample(b); if (key === 'music' && b && musicWanted) music(true); });
         }).catch(() => {});
       }
     }
@@ -136,10 +135,9 @@
     cushion(v, pan) { const p = pick('cushion'); play(p.buf, Math.min(1, Math.pow(v / 3, 0.8)) * 0.7, rnd(0.92, 1.08), pan); },
     jaw(v, pan) { const p = samples.cushion ? pick('cushion') : { buf: bufs.jaw[0] }; play(p.buf, Math.min(1, v / 2.5) * 0.7, rnd(1.05, 1.2), pan); },
     pocket(v, pan) { const p = pick('pocket'); play(p.buf, 0.55 + Math.min(0.4, v / 6), rnd(0.95, 1.05), pan); },
-    cue(v) {
-      if (v > 6 && samples.breakshot) return play(samples.breakshot[0], 1, 1, 0);
-      const p = pick('cue'); play(p.buf, Math.min(1, 0.25 + v / 6), rnd(0.95, 1.05), 0);
-    },
+    // Only the cue hitting the white: every ball and cushion contact after it has its own sound,
+    // timed by the physics, so a pre-recorded break would double them up and drift out of sync.
+    cue(v) { const p = pick('cue'); play(p.buf, Math.min(1, 0.25 + v / 6), rnd(0.95, 1.05), 0); },
     rolling(level) {
       if (!rollGain) return;
       const target = Math.min(0.5, level * 0.11);
@@ -169,12 +167,20 @@
       o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.3);
     }
   }
+  let rollSrc = null;
   function startRolling() {
-    const src = ctx.createBufferSource(); src.buffer = bufs.roll[0]; src.loop = true;
     rollFilter = ctx.createBiquadFilter(); rollFilter.type = 'lowpass'; rollFilter.frequency.value = 300; rollFilter.Q.value = 0.7;
     rollGain = ctx.createGain(); rollGain.gain.value = 0;
-    src.connect(rollFilter); rollFilter.connect(rollGain); rollGain.connect(master); src.start();
+    rollFilter.connect(rollGain); rollGain.connect(master);
+    loopRoll(bufs.roll[0]);
   }
+  function loopRoll(buf) {
+    if (rollSrc) { try { rollSrc.stop(); } catch (e) { /* already stopped */ } }
+    rollSrc = ctx.createBufferSource(); rollSrc.buffer = buf; rollSrc.loop = true;
+    rollSrc.connect(rollFilter); rollSrc.start();
+  }
+  // The recorded cloth rumble replaces the built-in one once it has loaded.
+  function useRollingSample(buf) { if (rollFilter) loopRoll(buf); }
   let musicSrc = null, musicGain = null, musicWanted = false;
   function music(on) {
     musicWanted = on;

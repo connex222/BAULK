@@ -192,6 +192,7 @@ body.pointer { cursor: default; }
 
 <script src="/assets/js/qrcode.js"></script>
 <script src="/shared/tables.js"></script>
+<script src="/shared/playback.js"></script>
 <script src="/assets/js/balls.js"></script>
 <script src="/assets/js/sound.js"></script>
 <script src="/assets/js/avatar-art.js"></script>
@@ -499,13 +500,7 @@ let anim = null, pendingState = null, shownShot = 0;
 function startShot(msg) {
   if (msg.late) { anim = null; syncBalls(msg.start); return; }
   syncBalls(msg.start);
-  const tracks = new Map();
-  for (const b of msg.start) tracks.set(b.id, [[0, b.x, b.y]]);
-  msg.rec.frames.forEach((f, i) => {
-    const t = Math.min(i * msg.rec.frameStep, msg.rec.duration);
-    for (let k = 0; k < f.length; k += 3) { const tr = tracks.get(f[k]); if (tr) tr.push([t, f[k + 1] / 10000, f[k + 2] / 10000]); }
-  });
-  for (const tr of tracks.values()) tr.idx = 0;
+  const tracks = BaulkPlayback.buildTracks(msg.start, msg.rec);
   const strikeDelay = 160;
   anim = { tracks, events: msg.rec.events, ev: 0, dur: msg.rec.duration, t0: performance.now() + strikeDelay, potted: new Set() };
   cueAnim.strike = { t0: performance.now() + strikeDelay - 90, from: cueAnim.pull, x: balls.get(0).x, y: balls.get(0).y };
@@ -758,22 +753,7 @@ function runCallouts() {
   if (c.reason) { $('reason').textContent = c.reason; $('reason').classList.add('show'); setTimeout(() => { $('reason').classList.remove('show'); callBusy = false; runCallouts(); }, 2400); return; }
   el.className = ''; el.textContent = c.text; void el.offsetWidth; el.className = 'show ' + c.kind;
   SND.crowd(c.kind); if (c.kind === 'foul') SND.foul();
-  if (c.kind !== 'points' && c.kind !== 'quiet') say(c.text.replace('×2', 'times two').replace('−', 'minus '));
   setTimeout(() => { el.classList.remove('show'); setTimeout(() => { callBusy = false; runCallouts(); }, 250); }, c.kind === 'huge' ? 2100 : 1400);
-}
-
-/* --------------------------------------------------------------- caller */
-let voice = null;
-function pickVoice() {
-  const vs = speechSynthesis.getVoices();
-  voice = vs.find(v => /en-GB/i.test(v.lang) && /male|daniel|george|arthur|ryan/i.test(v.name)) || vs.find(v => /en-GB/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)) || null;
-}
-if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-function say(text) {
-  if (!window.speechSynthesis || SND.muted || !text) return;
-  const u = new SpeechSynthesisUtterance(text.toLowerCase());
-  if (voice) u.voice = voice; u.rate = 0.98; u.pitch = 0.85; u.volume = 0.9;
-  speechSynthesis.speak(u);
 }
 
 /* -------------------------------------------------------- intro reel */
@@ -804,8 +784,6 @@ function runIntro() {
       $('introPk').textContent = target.pocketCount + ' POCKETS';
       $('introInfo').classList.add('show');
       SND.crowd('big');
-      const sh = state.players.find(p => p.id === state.game.shooter);
-      say(target.name + '. ' + (sh ? sh.name + ' to break.' : ''));
     }
   })(t0);
 }
@@ -823,8 +801,6 @@ function renderEnd() {
   $('endScore').textContent = g.frames > 1 || g.mode === 'potluck' ? parts.join('  ·  ') : '';
   $('endNote').textContent = g.over ? 'Captain: Rematch or Back to lobby on your phone' : 'Next frame coming up…';
   SND.win();
-  const names = ids.map(nameOf).join(' and ');
-  say(g.over ? names + (ids.length > 1 ? ' share it!' : ' wins the match!') : 'Frame to ' + names + '.');
 }
 
 /* ---------------------------------------------------------- state */
@@ -857,7 +833,6 @@ function applyState(s) {
   else $('endScreen').classList.remove('show');
   if (s.phase === 'aim' && (lastShooter !== g.shooter || lastPhase !== 'aim')) {
     SND.turn(); aim.live = false; cueAnim.pull = 0.03;
-    if (lastShooter !== g.shooter && lastPhase === 'rolling') { const p = s.players.find(x => x.id === g.shooter); if (p) setTimeout(() => say(p.name + ' to play.'), 600); }
   }
   lastShooter = g.shooter; lastPhase = s.phase;
 }
@@ -888,7 +863,7 @@ $('start').addEventListener('click', begin);
 addEventListener('keydown', e => {
   if ($('start').style.display !== 'none') { begin(); return; }
   if (e.key === 'f' || e.key === 'F') { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen(); }
-  if (e.key === 'm' || e.key === 'M') { SND.setMuted(!SND.muted); if (SND.muted) speechSynthesis.cancel(); }
+  if (e.key === 'm' || e.key === 'M') { SND.setMuted(!SND.muted); }
 });
 addEventListener('mousemove', () => { document.body.classList.add('pointer'); clearTimeout(window._hideCur); window._hideCur = setTimeout(() => document.body.classList.remove('pointer'), 2500); });
 

@@ -182,6 +182,7 @@ button:disabled { opacity: .4; }
 <div id="toast"></div>
 
 <script src="/shared/tables.js"></script>
+<script src="/shared/playback.js"></script>
 <script src="/assets/js/balls.js"></script>
 <script src="/assets/js/avatar-art.js"></script>
 <script>
@@ -404,9 +405,7 @@ let anim = null, pendingState = null;
 function startShot(m) {
   syncBalls(m.start);
   if (m.late) return;
-  const tracks = new Map();
-  for (const b of m.start) tracks.set(b.id, [[0, b.x, b.y]]);
-  m.rec.frames.forEach((f, i) => { const t = Math.min(i * m.rec.frameStep, m.rec.duration); for (let k = 0; k < f.length; k += 3) { const tr = tracks.get(f[k]); if (tr) tr.push([t, f[k + 1] / 1e4, f[k + 2] / 1e4]); } });
+  const tracks = BaulkPlayback.buildTracks(m.start, m.rec);
   const pots = m.rec.events.filter(e => e.k === 'p');
   anim = { tracks, pots, t0: performance.now() + 160, dur: m.rec.duration };
   local.has = false; watchAim.has = false;
