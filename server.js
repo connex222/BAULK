@@ -174,12 +174,18 @@ function handleShoot(room, player, m) {
     send(player.ws, { t: 'nope', why: 'Put the white somewhere legal first.' });
     return;
   }
+  // Tell the TV straight away so the cue strikes the moment the player lets go; the physics
+  // (up to a few hundred ms on a small server) runs on the next tick, after this is on the wire.
+  room.phase = 'rolling'; room.aim = null;
+  broadcast(room, { t: 'strike', a, p, by: player.id });
+  setImmediate(() => { if (rooms.has(room.code) && room.game === g) runShot(room, player, g, table, a, p, sx, sy); });
+}
+function runShot(room, player, g, table, a, p, sx, sy) {
   const res = simulate(table, g.balls, {
     dir: [Math.cos(a), Math.sin(a)], speed: powerToSpeed(p),
     side: Math.max(-1, Math.min(1, sx)), top: Math.max(-1, Math.min(1, sy))
   });
   g.shotNo++;
-  room.phase = 'rolling';
   room.shot = { shotNo: g.shotNo, start: g.balls.map(b => ({ ...b })), rec: { frames: res.frames, keys: res.keys, frameStep: res.frameStep, events: res.events, duration: res.duration }, shooter: player.id, a, p, sx, sy };
   room.aim = null;
   touch(room);
@@ -376,7 +382,7 @@ function maybeBotTurn(room) {
   room.botKey = key;
   const live = () => rooms.has(room.code) && room.game === g && room.phase === 'aim' && turnKey(room) === key;
   const pace = ms => Math.round(ms / SPEED);
-  later(room, pace(700 + Math.random() * 700), async () => {
+  later(room, pace(400 + Math.random() * 400), async () => {
     if (!live()) return;
     let plan;
     try { plan = await Bot.decide(g, bot.bot); } catch (e) { console.error('bot', e); plan = null; }
@@ -389,9 +395,9 @@ function maybeBotTurn(room) {
       const from = [cue.x, cue.y];
       for (let i = 1; i <= 6; i++) {
         const k = i / 6, x = from[0] + (plan.place[0] - from[0]) * k, y = from[1] + (plan.place[1] - from[1]) * k;
-        step(110, () => broadcast(room, { t: 'place', x, y, ok: i === 6, final: false }));
+        step(70, () => broadcast(room, { t: 'place', x, y, ok: i === 6, final: false }));
       }
-      step(200, () => {
+      step(120, () => {
         const table = TABLES[g.tableId];
         if (validCue(g, table, plan.place)) { cue.x = +plan.place[0].toFixed(5); cue.y = +plan.place[1].toFixed(5); }
         broadcast(room, { t: 'place', x: cue.x, y: cue.y, ok: true, final: true });
@@ -400,14 +406,14 @@ function maybeBotTurn(room) {
     // Sweep the cue round to the line, settle, then pull back and strike.
     const a0 = room.aim && room.aim.by === bot.id ? room.aim.a : plan.a + (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.6);
     let da = plan.a - a0; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
-    const sweep = 10;
+    const sweep = 8;
     for (let i = 1; i <= sweep; i++) {
       const e = 1 - Math.pow(1 - i / sweep, 3);
-      step(90, () => { room.aim = { a: a0 + da * e, p: 0, sx: plan.sx, sy: plan.sy, by: bot.id }; broadcast(room, { t: 'aim', ...room.aim }); });
+      step(60, () => { room.aim = { a: a0 + da * e, p: 0, sx: plan.sx, sy: plan.sy, by: bot.id }; broadcast(room, { t: 'aim', ...room.aim }); });
     }
-    step(500, () => {});
-    for (let i = 1; i <= 8; i++) step(70, () => { room.aim = { a: plan.a, p: plan.p * i / 8, sx: plan.sx, sy: plan.sy, by: bot.id }; broadcast(room, { t: 'aim', ...room.aim }); });
-    step(350, () => handleShoot(room, bot, { a: plan.a, p: plan.p, sx: plan.sx, sy: plan.sy }));
+    step(250, () => {});
+    for (let i = 1; i <= 6; i++) step(45, () => { room.aim = { a: plan.a, p: plan.p * i / 6, sx: plan.sx, sy: plan.sy, by: bot.id }; broadcast(room, { t: 'aim', ...room.aim }); });
+    step(150, () => handleShoot(room, bot, { a: plan.a, p: plan.p, sx: plan.sx, sy: plan.sy }));
   });
 }
 function skipTurn(g) {

@@ -48,6 +48,7 @@ function chooseShot(g) {
   return { a: best.a + (Math.random() - 0.5) * 0.02, p: best.p };
 }
 
+let totalBotShots = 0;
 async function playMatch(mode, n, config, bots) {
   bots = bots || [];
   const tv = client(); await tv.ready; tv.send({ t: 'host' });
@@ -98,7 +99,8 @@ async function playMatch(mode, n, config, bots) {
   cap.send({ t: 'rematch' }); await until(() => cap.state.phase === 'intro', 3000, 'rematch');
   cap.send({ t: 'lobby' }); await until(() => cap.state.phase === 'lobby', 3000, 'lobby');
   for (const c of [tv, ...phones]) c.ws.close();
-  if (bots.length) assert(botShots > 0, 'the bots played');
+  // A human can lose before a bot shoots (black too early), so the bots are checked across all bot matches.
+  totalBotShots += botShots;
   console.log('party: ' + mode + ' with ' + n + ' players' + (bots.length ? ' + bots ' + bots.join(',') : '') + ', ' + frames.size + ' frame(s), ' + shots + ' shots, winner ' + g.winnerIds.join(','));
 }
 
@@ -113,6 +115,7 @@ async function playMatch(mode, n, config, bots) {
     await playMatch('eightball', 1, { table: 'random' }, ['pro']);
     await playMatch('potluck', 1, { table: 'peanut' }, ['easy', 'pub']);
     await playMatch('killer', 2, { table: 'cross', lives: 3 }, ['pub']);
+    assert(totalBotShots > 0, 'the bots played');
     // Bot seats: only the captain adds them, at most three, and they are never the captain.
     {
       const tv = client(); await tv.ready; tv.send({ t: 'host' }); await until(() => tv.code, 2000, 'room');

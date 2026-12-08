@@ -195,7 +195,7 @@ body.pointer { cursor: default; }
 <script src="/shared/playback.js"></script>
 <script src="/shared/announcer.js"></script>
 <script src="/assets/js/balls.js?v=3"></script>
-<script src="/assets/js/sound.js?v=3"></script>
+<script src="/assets/js/sound.js?v=4"></script>
 <script src="/assets/js/avatar-art.js?v=3"></script>
 <script>
 'use strict';
@@ -455,10 +455,15 @@ function drawGuide() {
 function drawCue(now) {
   const cue = balls.get(0);
   if (cueAnim.strike) {
-    const k = (now - cueAnim.strike.t0) / 1;
-    if (k < 90) cueAnim.pull = cueAnim.strike.from * (1 - k / 90) - 0.02 * (k / 90);
-    else { cueAnim.pull = -0.03; cueAnim.alpha = Math.max(0, 1 - (k - 90) / 600); }
-    if (k > 700) { cueAnim.strike = null; cueAnim.show = false; }
+    // Fast forward stroke, then rest on the white until the balls start moving, then fade.
+    const s = cueAnim.strike, k = now - s.t0;
+    if (k < STROKE) cueAnim.pull = s.from * (1 - k / STROKE) - 0.02 * (k / STROKE);
+    else {
+      cueAnim.pull = -0.03;
+      const since = s.go ? now - s.go : 0;
+      cueAnim.alpha = Math.max(0, 1 - since / 400);
+      if ((s.go && since > 400) || k > 5000) { cueAnim.strike = null; cueAnim.show = false; }
+    }
   } else if (state && state.phase === 'aim' && aim.live) {
     cueAnim.show = true; cueAnim.a = aim.a; cueAnim.alpha = Math.min(1, cueAnim.alpha + 0.08);
     cueAnim.pull += ((0.025 + aim.p * 0.26) - cueAnim.pull) * 0.35;
@@ -502,11 +507,21 @@ function startShot(msg) {
   if (msg.late) { anim = null; syncBalls(msg.start); return; }
   syncBalls(msg.start);
   const tracks = BaulkPlayback.buildTracks(msg.start, msg.rec);
-  const strikeDelay = 160;
-  anim = { tracks, events: msg.rec.events, ev: 0, dur: msg.rec.duration, t0: performance.now() + strikeDelay, potted: new Set() };
-  cueAnim.strike = { t0: performance.now() + strikeDelay - 90, from: cueAnim.pull, x: balls.get(0).x, y: balls.get(0).y };
-  cueAnim.show = true; cueAnim.alpha = 1; cueAnim.a = msg.a;
+  const now = performance.now();
+  let s = cueAnim.strike;
+  // The stroke normally started already, on the 'strike' message; if not (missed it), do it now.
+  if (!s || s.go || now - s.t0 > 3000) s = startStrike(msg.a);
+  const go = Math.max(now, s.t0 + STROKE);
+  s.go = go;
+  anim = { tracks, events: msg.rec.events, ev: 0, dur: msg.rec.duration, t0: go, potted: new Set() };
+}
+const STROKE = 70;
+function startStrike(a) {
+  const c = balls.get(0);
+  cueAnim.strike = { t0: performance.now(), from: cueAnim.pull, x: c ? c.x : 0, y: c ? c.y : 0, go: null };
+  cueAnim.show = true; cueAnim.alpha = 1; cueAnim.a = a;
   aim.live = false;
+  return cueAnim.strike;
 }
 function stepAnim(now) {
   if (!anim) return;
@@ -788,8 +803,7 @@ function runIntro() {
       $('introName').textContent = target.name; $('introBlurb').textContent = target.blurb;
       $('introPk').textContent = target.pocketCount + ' POCKETS';
       $('introInfo').classList.add('show');
-      SND.crowd('big');
-      sayLines('table_' + target.id, voKey('break_', g.shooter));
+      if (SND.voiceOn) sayLines('table_' + target.id); else SND.crowd('big');
     }
   })(t0);
 }
@@ -842,8 +856,9 @@ function applyState(s) {
   if (s.phase === 'frameEnd' || s.phase === 'matchEnd') { if (lastPhase !== s.phase) setTimeout(renderEnd, 1600); }
   else $('endScreen').classList.remove('show');
   if (s.phase === 'aim' && (lastShooter !== g.shooter || lastPhase !== 'aim')) {
-    SND.turn(); aim.live = false; cueAnim.pull = 0.03;
-    if (lastShooter && lastShooter !== g.shooter && lastPhase !== 'intro') sayLines(voKey('play_', g.shooter));
+    aim.live = false; cueAnim.pull = 0.03;
+    const vk = lastPhase === 'intro' ? voKey('break_', g.shooter) : lastShooter && lastShooter !== g.shooter ? voKey('play_', g.shooter) : null;
+    if (vk && SND.voiceOn) sayLines(vk); else if (!SND.voiceBusy) SND.turn();
   }
   if (s.phase === 'intro' && lastPhase !== 'intro' && SND.preloadVoice) {
     SND.preloadVoice(s.players.filter(p => p.avatarId).flatMap(p => ['break_', 'play_', 'frame_', 'wins_'].map(k => k + p.avatarId)).concat('table_' + g.tableId));
@@ -863,6 +878,7 @@ function connect() {
     else if (m.t === 'state') { if (anim) pendingState = m; else applyState(m); }
     else if (m.t === 'aim') { aim.a = m.a; aim.p = m.p; aim.sx = m.sx; aim.sy = m.sy; aim.live = true; aim.at = performance.now(); $('powerBar').style.width = Math.round(m.p * 100) + '%'; $('spinDot').style.left = (50 + m.sx * 38) + '%'; $('spinDot').style.top = (50 - m.sy * 38) + '%'; }
     else if (m.t === 'place') { place.x = m.x; place.y = m.y; place.ok = m.ok; place.at = performance.now(); if (m.ok) { const c = balls.get(0); if (c) { c.x = m.x; c.y = m.y; } } }
+    else if (m.t === 'strike') { if (!anim) startStrike(m.a); }
     else if (m.t === 'shot') { if (m.late) { syncBalls(m.start); } else startShot(m); }
   };
   ws.onclose = () => { $('net').style.display = 'block'; setTimeout(connect, Math.min(5000, 500 * ++retry)); };

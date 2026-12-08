@@ -30,6 +30,7 @@
     master.connect(comp); comp.connect(ctx.destination);
     build();
     loadSamples();
+    voProbe();
     startRolling();
   }
 
@@ -148,7 +149,7 @@
       if (!ctx) return;
       const map = { huge: 'roar', big: 'cheer', groan: 'groan', foul: 'groan', gold: 'cheer', win: 'applause' };
       const key = map[kind]; if (!key) return;
-      if (samples[key]) return play(samples[key][0], 0.8, 1, 0);
+      if (samples[key]) return play(samples[key][0], vo.ok ? 0.4 : 0.8, 1, 0); // sit under the announcer
       if (key === 'roar' || key === 'cheer' || key === 'applause') play(bufs.cheer[0], key === 'roar' ? 0.35 : 0.22, key === 'roar' ? 0.9 : 1.1, 0);
       if (key === 'groan') tone([[220, 0], [174, 0.18]], 0.12, 'triangle', 0.5);
     },
@@ -203,9 +204,9 @@
    * One MP3 per line in /assets/vo/vo_<key>.mp3 (see lib/announcer.js). Optional: if the first
    * probe file is missing the announcer stays silent for the whole session. Lines queue one after
    * another; if the queue backs up, stale lines are dropped so the voice never lags the play. */
-  const vo = { off: false, probed: null, cache: {}, queue: [], busy: false };
+  const vo = { off: false, ok: false, probed: null, cache: {}, queue: [], busy: false };
   function voProbe() {
-    if (!vo.probed) vo.probed = fetch('/assets/vo/vo_double.mp3?v=3', { method: 'HEAD' }).then(r => { vo.off = !r.ok; }).catch(() => { vo.off = true; });
+    if (!vo.probed) vo.probed = fetch('/assets/vo/vo_double.mp3?v=3', { method: 'HEAD' }).then(r => { vo.off = !r.ok; vo.ok = r.ok; }).catch(() => { vo.off = true; });
     return vo.probed;
   }
   function voLoad(key) {
@@ -237,6 +238,8 @@
       voNext();
     });
   };
+  Object.defineProperty(S, 'voiceOn', { get: () => vo.ok && !muted });
+  Object.defineProperty(S, 'voiceBusy', { get: () => vo.busy || vo.queue.length > 0 });
   /** Fetch lines ahead of time (player names when the match starts). */
   S.preloadVoice = function (keys) { if (!ctx) return; voProbe().then(() => { if (!vo.off) keys.forEach(voLoad); }); };
   window.BaulkSound = S;
