@@ -209,11 +209,11 @@
    * another; if the queue backs up, stale lines are dropped so the voice never lags the play. */
   const vo = { off: false, ok: false, probed: null, cache: {}, queue: [], busy: false };
   function voProbe() {
-    if (!vo.probed) vo.probed = fetch('/assets/vo/vo_double.mp3?v=4', { method: 'HEAD' }).then(r => { vo.off = !r.ok; vo.ok = r.ok; }).catch(() => { vo.off = true; });
+    if (!vo.probed) vo.probed = fetch('/assets/vo/vo_double.mp3?v=5', { method: 'HEAD' }).then(r => { vo.off = !r.ok; vo.ok = r.ok; }).catch(() => { vo.off = true; });
     return vo.probed;
   }
   function voLoad(key) {
-    if (!vo.cache[key]) vo.cache[key] = fetch('/assets/vo/vo_' + key + '.mp3?v=4').then(r => r.ok ? r.arrayBuffer() : null)
+    if (!vo.cache[key]) vo.cache[key] = fetch('/assets/vo/vo_' + key + '.mp3?v=5').then(r => r.ok ? r.arrayBuffer() : null)
       .then(ab => ab && new Promise(res => ctx.decodeAudioData(ab, res, () => res(null)))).catch(() => null);
     return vo.cache[key];
   }
