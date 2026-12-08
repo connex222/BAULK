@@ -32,6 +32,7 @@ function chooseShot(g) {
     const mine = legal.filter(b => grp ? Rules.groupOf(b.id) === grp : b.id !== 8);
     legal = mine.length ? mine : legal.filter(b => b.id === 8);
   }
+  if (g.mode === 'nineball') { const low = Math.min(...legal.map(b => b.id)); legal = legal.filter(b => b.id === low); }
   let best = null;
   for (const b of legal) for (const pk of t.pockets) {
     const to = [pk.hole[0] - b.x, pk.hole[1] - b.y], d = Math.hypot(to[0], to[1]);
