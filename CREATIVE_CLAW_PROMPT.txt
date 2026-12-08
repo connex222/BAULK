@@ -1,0 +1,137 @@
+Use Creative Claw to make every asset below for my pool party game called BAULK.
+
+RULES
+- Make every item. Do not skip any and do not ask me questions. Use your best judgement.
+- Save each file with the EXACT filename given (lowercase, same spelling).
+- When everything is done, give me ONE zip file named BAULK_media.zip with this folder layout:
+    avatars/   (the 12 PNG files)
+    sfx/       (the 24 MP3 files)
+- If you cannot make a zip, give me a download link for every file, listed with its filename.
+- If any item fails, retry it once, then list any that still failed at the end.
+
+==================================================
+PART 1: 12 CHARACTER AVATARS (images)
+==================================================
+Format for all 12: PNG, portrait 2:3, 1024 x 1536 pixels.
+All 12 must look like one matching set: same art style, same lighting, same background.
+
+STYLE (apply to every avatar):
+High-quality cartoon caricature illustration, full body, standing, exaggerated friendly proportions, rich painterly detail, warm pool-hall lighting with a soft rim light, dark brown vignette background, no text, no logos, no real people. Every character holds or leans on a pool cue.
+
+1. avatar_01_chalky.png
+Bald, cheerful man in his 60s with white side-tufts, blue polo shirt covered in blue chalk smudges, grinning while furiously chalking the tip of his pool cue, a cloud of blue chalk dust round his hands.
+
+2. avatar_02_kiss_kiss_kerry.png
+Confident woman in her 30s with long copper-red hair, pink satin bomber jacket, blowing a kiss, holding a pool cue over one shoulder, two pool balls touching on her belt buckle.
+
+3. avatar_03_the_breaker.png
+Huge bearded man with a dark beard and red lumberjack shirt, sleeves rolled up, muscles straining, holding a pool cue like a lance, a cracked pool ball at his feet.
+
+4. avatar_04_granny_pots.png
+Sprightly grandmother with a lavender cardigan and silver hair in a bun, cat-eye glasses, sipping someone else's pint while sinking a pool shot behind her back.
+
+5. avatar_05_the_professor.png
+Lanky man in a brown tweed waistcoat and bow tie, neat grey side parting, holding a protractor, a pencil and a pool cue, chalk angle diagrams on a small blackboard beside him, puzzled expression.
+
+6. avatar_06_screwback_steve.png
+Wiry young man with spiky black hair and a green tracksuit top, pool cue tucked low, a white cue ball zooming backwards past him leaving speed lines.
+
+7. avatar_07_side_pocket_sal.png
+Stylish Black woman with a big natural afro, mustard-yellow shirt, sunglasses pushed up on her head, leaning casually on her pool cue, totally relaxed and cool.
+
+8. avatar_08_rack_attack_raj.png
+Energetic South Asian man with a sharp black quiff and sky-blue shirt, holding a wooden triangle pool rack in one hand and a pool cue in the other, big grin.
+
+9. avatar_09_in_off_ian.png
+Sheepish man with a sandy mop of hair and a white shirt, holding a pool cue, staring in horror at a white cue ball dropping into a pool table pocket next to him.
+
+10. avatar_10_cushion_carol.png
+Bubbly woman with a blonde bob and a green blouse, drawing a zigzag bank-shot line in the air with her finger, pool cue tucked under her arm.
+
+11. avatar_11_lucky_len.png
+Scruffy grinning man in a red baseball cap and red T-shirt, horseshoe pendant, four-leaf clover tucked in his cap, holding a pool cue and shrugging while pool balls fall into pockets behind him.
+
+12. avatar_12_the_duchess.png
+Elegant older woman in a navy velvet gown and pearl necklace, dark hair in an updo, holding a gold-trimmed pool cue like a royal sceptre, one eyebrow raised.
+
+==================================================
+PART 2: 24 SOUND FILES (audio)
+==================================================
+Format for all: MP3.
+Sound effects (everything except the crowd, jingles, room background and music) must be dry and close-mic'd: no reverb, no echo, no music behind them.
+Trim ALL silence from the start of every sound effect so the sound begins instantly. The game plays them at the exact moment of impact.
+
+-- Ball hitting ball: make 4 slightly different versions, each under 0.3 seconds --
+ball_click_1.mp3, ball_click_2.mp3, ball_click_3.mp3, ball_click_4.mp3
+Single sharp click of two resin pool balls colliding, medium strength, close mic, dry room, no reverb.
+
+-- Cushion: 2 versions, 0.2 to 0.4 seconds --
+cushion_1.mp3, cushion_2.mp3
+A pool ball thudding into the rubber cushion of a slate pool table, dull muffled thump with slight wood resonance, close mic, dry, no reverb.
+
+-- Pocket: 2 versions, 1 to 1.5 seconds --
+pocket_drop_1.mp3, pocket_drop_2.mp3
+A pool ball dropping into a pool table pocket then rolling down the internal ball-return channel and knocking against other balls, close mic, dry, no reverb.
+
+-- Cue strike: 2 versions, under 0.2 seconds --
+cue_strike_1.mp3, cue_strike_2.mp3
+Leather cue tip striking a white pool cue ball, crisp short tock, close mic, dry, no reverb.
+
+-- Break: 1.5 to 2.5 seconds --
+break_1.mp3
+Powerful pool break shot: cue strike then a full rack of pool balls exploding apart with many clicks and cushion thuds, close mic, dry, no reverb.
+
+-- Rolling: 2 to 4 seconds, must loop seamlessly --
+rolling_loop.mp3
+Seamless loop of pool balls rolling softly over baize cloth, low gentle rumble, no clicks, no reverb.
+
+-- Crowd cheer: 2 to 3 seconds --
+crowd_cheer.mp3
+Small friendly British pub crowd cheering a great pool shot, warm and happy.
+
+-- Crowd roar: 3 to 4 seconds --
+crowd_roar.mp3
+Packed British pub erupting in a huge roar and applause after an incredible pool trick shot.
+
+-- Crowd groan: 1.5 to 2 seconds --
+crowd_groan.mp3
+British pub crowd groaning sympathetically at a missed pool shot.
+
+-- Crowd "ooh": 1 to 2 seconds --
+crowd_ooh.mp3
+Pub crowd going "ooooh" as a pool ball rattles in the pocket jaws and stays out.
+
+-- Winner applause: 3 to 5 seconds --
+crowd_applause.mp3
+Warm pub applause and whistles for the winner of a pool match.
+
+-- Win jingle: 2 to 3 seconds --
+sting_win.mp3
+Short triumphant brass and guitar jingle for winning a pub pool match, retro British TV game show style.
+
+-- Foul: 0.5 to 1 second --
+sting_foul.mp3
+Short comedic "wah-wah" muted trombone for a foul in a pool game.
+
+-- Player joins: 0.3 to 0.6 seconds --
+ui_join.mp3
+Bright friendly two-note chime, a new player joining a party game.
+
+-- Your turn: 0.2 to 0.4 seconds --
+ui_turn.mp3
+Soft single wooden knock chime meaning "your turn".
+
+-- Room background: 30 to 60 seconds, must loop seamlessly --
+ambience_hall.mp3
+Seamless loop of a quiet British pool hall at night: distant murmur of voices, glasses clinking, no music.
+
+-- Lobby music: 60 to 90 seconds, must loop seamlessly --
+music_lobby.mp3
+Laid-back cool jazz-funk instrumental loop for a pool hall lobby screen, walking bass, brushed drums, loopable, no vocals.
+
+==================================================
+FINAL CHECK before you give me the zip
+==================================================
+- avatars/ has exactly 12 PNG files, named avatar_01_chalky.png to avatar_12_the_duchess.png
+- sfx/ has exactly 24 MP3 files, named as above
+- Then give me BAULK_media.zip
