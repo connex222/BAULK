@@ -5,7 +5,7 @@ RULES
 - Save each file with the EXACT filename given (lowercase, same spelling).
 - When everything is done, give me ONE zip file named BAULK_media.zip with this folder layout:
     avatars/   (the 12 PNG files)
-    sfx/       (the 24 MP3 files)
+    sfx/       (the 23 MP3 files)
 - If you cannot make a zip, give me a download link for every file, listed with its filename.
 - If any item fails, retry it once, then list any that still failed at the end.
 
@@ -55,7 +55,7 @@ Scruffy grinning man in a red baseball cap and red T-shirt, horseshoe pendant, f
 Elegant older woman in a navy velvet gown and pearl necklace, dark hair in an updo, holding a gold-trimmed pool cue like a royal sceptre, one eyebrow raised.
 
 ==================================================
-PART 2: 24 SOUND FILES (audio)
+PART 2: 23 SOUND FILES (audio)
 ==================================================
 Format for all: MP3.
 Sound effects (everything except the crowd, jingles, room background and music) must be dry and close-mic'd: no reverb, no echo, no music behind them.
@@ -133,5 +133,5 @@ Laid-back cool jazz-funk instrumental loop for a pool hall lobby screen, walking
 FINAL CHECK before you give me the zip
 ==================================================
 - avatars/ has exactly 12 PNG files, named avatar_01_chalky.png to avatar_12_the_duchess.png
-- sfx/ has exactly 24 MP3 files, named as above
+- sfx/ has exactly 23 MP3 files, named as above
 - Then give me BAULK_media.zip
