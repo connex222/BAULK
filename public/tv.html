@@ -201,7 +201,6 @@ body.pointer { cursor: default; }
 'use strict';
 const $ = id => document.getElementById(id);
 const BT = window.BaulkTables, R = BT.R, SND = window.BaulkSound;
-const CLOTH = { local: '#1E7A3C', round: '#1D5FA8', honeycomb: '#8A1F2D', triangle: '#5B3A8C', dogleg: '#127E7A', peanut: '#9C4A1A', cross: '#2D6B2F', diamond: '#2E3540', bowtie: '#A3242E', swiss: '#C29A1E' };
 const BOT_LABEL = { easy: 'EASY', pub: 'PUB', pro: 'PRO' };
 const DIFF = { easy: { line: 2.5, obj: 0.7, cue: 0.45 }, normal: { line: 1.4, obj: 0.32, cue: 0.18 }, pro: { line: 0.42, obj: 0, cue: 0 } };
 let catalog = null, avatarsById = {};
@@ -285,12 +284,12 @@ function buildBg() {
   x.globalAlpha = 0.06;
   for (let yy = 0; yy < bg.height; yy += 90 * DPR) { x.fillStyle = (yy / (90 * DPR)) % 2 ? '#000' : '#6b4a2a'; x.fillRect(0, yy, bg.width, 2 * DPR); }
   x.globalAlpha = 1;
-  const cloth = hex(CLOTH[t.id] || '#1E7A3C');
+  const cloth = hex(t.cloth);
   const s = view.s;
   x.save();
   x.translate(view.ox, view.oy); x.scale(s, s);
   const path = outlinePath(t);
-  const round = t.id === 'round' || t.id === 'peanut';
+  const round = ['round', 'peanut', 'doughnut', 'heart', 'racetrack'].includes(t.id);
   x.lineJoin = round ? 'round' : 'miter'; x.miterLimit = 6;
   // Floor shadow.
   x.save(); x.shadowColor = 'rgba(0,0,0,.85)'; x.shadowBlur = 60 * DPR; x.shadowOffsetY = 24 * DPR;
@@ -361,7 +360,37 @@ function buildBg() {
       for (const J of [pk.A, pk.B]) { const away = [J[0] - pk.mid[0], J[1] - pk.mid[1]], l = Math.hypot(away[0], away[1]) || 1; x.beginPath(); x.moveTo(J[0], J[1]); x.lineTo(J[0] + pk.n[0] * 0.03 + away[0] / l * 0.01, J[1] + pk.n[1] * 0.03 + away[1] / l * 0.01); x.stroke(); }
     }
   }
+  drawObstacles(x, t, cloth, s);
   x.restore();
+}
+/* Islands are little cushioned tables of wood in the middle; bumpers are red pinball posts with a chrome cap. */
+function drawObstacles(x, t, cloth, s) {
+  for (const ob of t.obstacles || []) {
+    const p = new Path2D(); ob.pts.forEach((q, i) => i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1])); p.closePath();
+    x.save(); x.lineJoin = 'round';
+    x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowBlur = 18 * DPR; x.shadowOffsetX = 4 * DPR; x.shadowOffsetY = 8 * DPR;
+    if (ob.kind === 'bumper') {
+      const [cx, cy] = ob.c, r = ob.r;
+      const g = x.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r);
+      g.addColorStop(0, '#ff8a7a'); g.addColorStop(0.55, '#d0241c'); g.addColorStop(1, '#5a0a06');
+      x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
+      x.shadowColor = 'transparent';
+      const c = x.createRadialGradient(cx - r * 0.2, cy - r * 0.25, 0, cx, cy, r * 0.55);
+      c.addColorStop(0, '#ffffff'); c.addColorStop(0.4, '#cfd6dd'); c.addColorStop(1, '#59636d');
+      x.fillStyle = c; x.beginPath(); x.arc(cx, cy, r * 0.55, 0, Math.PI * 2); x.fill();
+      x.strokeStyle = 'rgba(255,240,200,.85)'; x.lineWidth = 0.006; x.beginPath(); x.arc(cx, cy, r * 0.8, 0, Math.PI * 2); x.stroke();
+    } else {
+      x.fillStyle = rgba(cloth, 1, -0.38); x.fill(p);
+      x.shadowColor = 'transparent';
+      x.save(); x.clip(p);
+      x.strokeStyle = scaledPattern(x, woodCanvas, 1 / (s * 0.9)); x.lineWidth = 0.09; x.fillStyle = scaledPattern(x, woodCanvas, 1 / (s * 0.9)); x.fill(p);
+      x.strokeStyle = rgba(cloth, 1, -0.2); x.lineWidth = 0.05; x.stroke(p);
+      x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 0.012; x.stroke(p);
+      x.restore();
+      x.strokeStyle = rgba(cloth, 0.55, 0.25); x.lineWidth = 0.004; x.stroke(p);
+    }
+    x.restore();
+  }
 }
 
 /* ----------------------------------------------------------- the balls */
@@ -384,7 +413,7 @@ function lampFor(x, y) {
 }
 function drawBalls(now) {
   const r = R * view.s;
-  const cloth = hex(CLOTH[view.table.id] || '#1E7A3C');
+  const cloth = hex(view.table.cloth);
   // Shadows first.
   for (const o of balls.values()) {
     if (!o.show) continue;
@@ -535,6 +564,7 @@ function stepAnim(now) {
     if (e.k === 'q') SND.cue(e.v);
     else if (e.k === 'b') SND.ball(e.v, pan);
     else if (e.k === 'c') SND.cushion(e.v, pan);
+    else if (e.k === 'u') { SND.cushion(e.v * 1.4, pan); SND.ball(Math.min(2, e.v * 0.6), pan); }
     else if (e.k === 'j') SND.jaw(e.v, pan);
     else if (e.k === 'p') {
       SND.pocket(e.v, pan);
@@ -640,10 +670,11 @@ function drawThumb(cv, t) {
   const p = outlinePath(t);
   x.lineJoin = 'round';
   x.strokeStyle = '#5a3418'; x.lineWidth = 0.26; x.stroke(p);
-  x.strokeStyle = rgba(hex(CLOTH[t.id]), 1, -0.35); x.lineWidth = 0.09; x.stroke(p);
-  x.fillStyle = CLOTH[t.id]; x.fill(p);
+  x.strokeStyle = rgba(hex(t.cloth), 1, -0.35); x.lineWidth = 0.09; x.stroke(p);
+  x.fillStyle = t.cloth; x.fill(p);
   x.fillStyle = '#000';
   for (const pk of t.pockets) { x.beginPath(); x.arc(pk.hole[0], pk.hole[1], pk.holeR, 0, Math.PI * 2); x.fill(); }
+  for (const ob of t.obstacles || []) { x.fillStyle = ob.kind === 'bumper' ? '#d0241c' : '#5a3418'; x.beginPath(); ob.pts.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.fill(); }
   x.restore();
 }
 function buildStrip() {
@@ -702,7 +733,7 @@ function renderPanel() {
   $('panel').hidden = false; $('codeTag').hidden = false; $('codeSmall').textContent = s.code;
   const m = catalog && catalog.modes[g.mode];
   $('modeName').textContent = m ? m.name : g.mode;
-  $('modeSub').textContent = 'Frame ' + g.frameNo + (g.frames > 1 ? ' of ' + g.frames : '') + ' · ' + view.table.name + ' · ' + view.table.pocketCount + ' pockets';
+  $('modeSub').textContent = 'Frame ' + g.frameNo + (g.frames > 1 ? ' of ' + g.frames : '') + ' · ' + view.table.name + ' · ' + view.table.pocketCount + (view.table.pocketCount === 1 ? ' pocket' : ' pockets');
   const box = $('players'); box.innerHTML = '';
   const onTable = new Set(g.balls.map(b => b.id));
   for (const id of g.order) {
@@ -801,7 +832,7 @@ function runIntro() {
     if (k < 1) requestAnimationFrame(step);
     else {
       $('introName').textContent = target.name; $('introBlurb').textContent = target.blurb;
-      $('introPk').textContent = target.pocketCount + ' POCKETS';
+      $('introPk').textContent = target.pocketCount + (target.pocketCount === 1 ? ' POCKET' : ' POCKETS');
       $('introInfo').classList.add('show');
       if (SND.voiceOn) sayLines('table_' + target.id); else SND.crowd('big');
     }

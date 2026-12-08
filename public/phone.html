@@ -189,7 +189,6 @@ button:disabled { opacity: .4; }
 'use strict';
 const $ = id => document.getElementById(id);
 const BT = window.BaulkTables, R = BT.R;
-const CLOTH = { local: '#1E7A3C', round: '#1D5FA8', honeycomb: '#8A1F2D', triangle: '#5B3A8C', dogleg: '#127E7A', peanut: '#9C4A1A', cross: '#2D6B2F', diamond: '#2E3540', bowtie: '#A3242E', swiss: '#C29A1E' };
 const DIFF = { easy: { line: 2.5, obj: 0.7, cue: 0.45 }, normal: { line: 1.4, obj: 0.32, cue: 0.18 }, pro: { line: 0.42, obj: 0, cue: 0 } };
 const store = { get(k, d) { try { const v = localStorage.getItem('baulk.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('baulk.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
 let catalog = null, avatars = [], avById = {};
@@ -299,9 +298,17 @@ function thumb(cv, t) {
   const s = Math.min(W / (t.bounds.w + 2 * m), H / (t.bounds.h + 2 * m));
   x.save(); x.translate(W / 2 - (t.bounds.minX + t.bounds.w / 2) * s, H / 2 - (t.bounds.minY + t.bounds.h / 2) * s); x.scale(s, s);
   const p = new Path2D(); t.outline.forEach((q, i) => i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1])); p.closePath();
-  x.lineJoin = 'round'; x.strokeStyle = '#5a3418'; x.lineWidth = 0.26; x.stroke(p); x.fillStyle = CLOTH[t.id]; x.fill(p);
+  x.lineJoin = 'round'; x.strokeStyle = '#5a3418'; x.lineWidth = 0.26; x.stroke(p); x.fillStyle = t.cloth; x.fill(p);
   x.fillStyle = '#000'; for (const pk of t.pockets) { x.beginPath(); x.arc(pk.hole[0], pk.hole[1], pk.holeR, 0, 7); x.fill(); }
+  drawObstacles(x, t);
   x.restore();
+}
+function drawObstacles(x, t) {
+  for (const ob of t.obstacles || []) {
+    x.beginPath(); ob.pts.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.closePath();
+    x.fillStyle = ob.kind === 'bumper' ? '#e0332a' : '#5a3418'; x.fill();
+    x.strokeStyle = ob.kind === 'bumper' ? '#fff0c8' : shade(t.cloth, -0.35); x.lineWidth = ob.kind === 'bumper' ? 0.012 : 0.03; x.stroke();
+  }
 }
 
 /* ------------------------------------------------------ the mini table */
@@ -344,16 +351,17 @@ function drawMini() {
   const t = mv.t, d = mv.dpr;
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height);
   cx.setTransform(d * mv.s * Math.cos(mv.rot), d * mv.s * Math.sin(mv.rot), -d * mv.s * Math.sin(mv.rot), d * mv.s * Math.cos(mv.rot), d * mv.cx, d * mv.cy);
-  cx.lineJoin = t.id === 'round' || t.id === 'peanut' ? 'round' : 'miter';
+  cx.lineJoin = ['round', 'peanut', 'doughnut', 'heart', 'racetrack'].includes(t.id) ? 'round' : 'miter';
   cx.strokeStyle = '#5a3418'; cx.lineWidth = 0.17; cx.stroke(mv.path);
   cx.strokeStyle = '#2a170a'; cx.lineWidth = 0.1; cx.stroke(mv.path);
-  cx.strokeStyle = shade(CLOTH[t.id], -0.35); cx.lineWidth = 0.08; cx.stroke(mv.path);
-  cx.fillStyle = CLOTH[t.id]; cx.fill(mv.path);
+  cx.strokeStyle = shade(t.cloth, -0.35); cx.lineWidth = 0.08; cx.stroke(mv.path);
+  cx.fillStyle = t.cloth; cx.fill(mv.path);
   const g = state.game;
   t.pockets.forEach((pk, i) => {
     if (g.mode === 'potluck' && g.golden === i) { cx.fillStyle = 'rgba(255,210,60,.55)'; cx.beginPath(); cx.arc(pk.hole[0], pk.hole[1], pk.holeR * 1.8, 0, 7); cx.fill(); }
     cx.fillStyle = '#000'; cx.beginPath(); cx.arc(pk.hole[0], pk.hole[1], pk.holeR, 0, 7); cx.fill();
   });
+  drawObstacles(cx, t);
   if (g.ballInHand === 'baulk' && myTurn()) {
     const dd = t.rackDir, side = [-dd[1], dd[0]];
     cx.save(); cx.clip(mv.path); cx.fillStyle = 'rgba(120,190,255,.12)';
@@ -545,7 +553,7 @@ function renderGame() {
   BaulkAvatars.fill($('barImg'), avById[sh.avatarId]);
   const mine = g.shooter === myId;
   const t = BT.BY_ID[g.tableId];
-  if (state.phase === 'intro') { $('barWho').textContent = t.name; $('barWhat').textContent = t.pocketCount + ' pockets · ' + sh.name + ' breaks'; }
+  if (state.phase === 'intro') { $('barWho').textContent = t.name; $('barWhat').textContent = t.pocketCount + (t.pocketCount === 1 ? ' pocket · ' : ' pockets · ') + sh.name + ' breaks'; }
   else { $('barWho').textContent = mine ? 'Your shot' : sh.name + (state.phase === 'rolling' ? '' : sh.bot ? ' is lining one up' : ' is shooting'); $('barWhat').textContent = g.target + modeLine(g); }
   const active = myTurn();
   $('controls').classList.toggle('off', !active);

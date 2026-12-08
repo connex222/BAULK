@@ -25,6 +25,7 @@ for (const t of TABLES) {
       shots++; pots += res.potted.length;
       for (const b of res.balls) {
         assert(pointInPolygon([b.x, b.y], t.outline) || nearPocket(t, b), t.id + ': ball ' + b.id + ' escaped the table at ' + b.x.toFixed(3) + ',' + b.y.toFixed(3));
+        for (const ob of t.obstacles) assert(!pointInPolygon([b.x, b.y], ob.pts), t.id + ': ball ' + b.id + ' ended up inside an ' + ob.kind);
       }
       for (let i = 0; i < res.balls.length; i++) for (let j = i + 1; j < res.balls.length; j++) {
         const d = Math.hypot(res.balls[i].x - res.balls[j].x, res.balls[i].y - res.balls[j].y);

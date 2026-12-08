@@ -1,7 +1,7 @@
 BAULK - ANNOUNCER VOICE PROMPT (paste all of this into ChatGPT with Creative Claw)
 =====================================================================================
 
-Use Creative Claw's voiceover / text-to-speech tool to record 82 short voice lines for a pub pool party game called BAULK, then give me ONE zip file.
+Use Creative Claw's voiceover / text-to-speech tool to record 92 short voice lines for a pub pool party game called BAULK, then give me ONE zip file.
 
 THE VOICE (use the SAME voice and settings for every single line)
 - A warm, cheeky Northern English pub compere, aged about 45. Friendly, a bit of a showman, quick wit.
@@ -52,7 +52,7 @@ vo_table_cleared.mp3  ->  Table cleared!
 vo_rerack.mp3  ->  Re-rack!
 vo_time.mp3  ->  Time! That's the last round.
 
---- Table names (frame intro) (10) ---
+--- Table names (frame intro) (20) ---
 vo_table_local.mp3  ->  Tonight's table... The Local!
 vo_table_round.mp3  ->  Tonight's table... Round Table!
 vo_table_honeycomb.mp3  ->  Tonight's table... Honeycomb!
@@ -63,6 +63,16 @@ vo_table_cross.mp3  ->  Tonight's table... Crossroads!
 vo_table_diamond.mp3  ->  Tonight's table... The Diamond!
 vo_table_bowtie.mp3  ->  Tonight's table... Bow Tie!
 vo_table_swiss.mp3  ->  Tonight's table... Swiss Cheese!
+vo_table_star.mp3  ->  Tonight's table... Five Star!
+vo_table_octagon.mp3  ->  Tonight's table... Stop Sign!
+vo_table_racetrack.mp3  ->  Tonight's table... Racetrack!
+vo_table_bumper.mp3  ->  Tonight's table... Bumper Bar!
+vo_table_doughnut.mp3  ->  Tonight's table... The Doughnut!
+vo_table_heart.mp3  ->  Tonight's table... Sweetheart!
+vo_table_zigzag.mp3  ->  Tonight's table... Zig-Zag!
+vo_table_giant.mp3  ->  Tonight's table... The Big One!
+vo_table_lastorders.mp3  ->  Tonight's table... Last Orders!
+vo_table_horseshoe.mp3  ->  Tonight's table... Horseshoe!
 
 --- Whose break (12) ---
 vo_break_chalky.mp3  ->  Chalky to break.
@@ -123,6 +133,6 @@ vo_team_wins.mp3  ->  And the winning team takes it!
 vo_draw.mp3  ->  It's a draw! Honours even.
 
 DELIVERABLE
-- One zip file called baulk_vo.zip containing a folder called vo with all 82 MP3 files inside.
-- Before you send it, check: 82 files, every name matches the list exactly, same voice throughout.
-- If you cannot do all 82 in one go, do them in batches by section and keep the same voice and settings.
+- One zip file called baulk_vo.zip containing a folder called vo with all 92 MP3 files inside.
+- Before you send it, check: 92 files, every name matches the list exactly, same voice throughout.
+- If you cannot do all 92 in one go, do them in batches by section and keep the same voice and settings.
