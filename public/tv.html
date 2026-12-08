@@ -201,7 +201,7 @@ body.pointer { cursor: default; }
 <script src="/shared/playback.js"></script>
 <script src="/shared/announcer.js"></script>
 <script src="/assets/js/balls.js?v=3"></script>
-<script src="/assets/js/sound.js?v=4"></script>
+<script src="/assets/js/sound.js?v=5"></script>
 <script src="/assets/js/avatar-art.js?v=3"></script>
 <script>
 'use strict';
@@ -925,7 +925,11 @@ function applyState(s) {
   else $('endScreen').classList.remove('show');
   if (s.phase === 'aim' && (lastShooter !== g.shooter || lastPhase !== 'aim')) {
     aim.live = false; cueAnim.pull = 0.03;
-    const vk = lastPhase === 'intro' ? voKey('break_', g.shooter) : lastShooter && lastShooter !== g.shooter ? voKey('play_', g.shooter) : null;
+    // Trick Shots has no break, and the call-out ("Nailed it!", "Out of tries!") already fills the gap, so only name
+    // the next player when nothing else is being said.
+    const trick = g.mode === 'trickshot';
+    const vk = lastPhase === 'intro' ? voKey(trick ? 'play_' : 'break_', g.shooter)
+      : lastShooter && lastShooter !== g.shooter && !(trick && (callBusy || callQueue.length || SND.voiceBusy)) ? voKey('play_', g.shooter) : null;
     if (vk && SND.voiceOn) sayLines(vk); else if (!SND.voiceBusy) SND.turn();
   }
   if (s.phase === 'intro' && lastPhase !== 'intro' && SND.preloadVoice) {

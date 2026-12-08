@@ -6,7 +6,7 @@
  */
 (function () {
   'use strict';
-  let ctx = null, master = null, comp = null, rollGain = null, rollFilter = null, muted = false;
+  let ctx = null, master = null, comp = null, crowdBus = null, rollGain = null, rollFilter = null, muted = false;
   const bufs = {}, samples = {};
   const SAMPLE_FILES = {
     click: ['ball_click_1', 'ball_click_2', 'ball_click_3', 'ball_click_4'],
@@ -25,9 +25,12 @@
     if (!AC) return;
     ctx = new AC();
     comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -14; comp.ratio.value = 4;
+    // Gentle glue only: a fast, hard compressor "pumps" the announcer when the crowd roars under it (radio sound).
+    comp.threshold.value = -10; comp.knee.value = 12; comp.ratio.value = 3;
+    comp.attack.value = 0.02; comp.release.value = 0.3;
     master = ctx.createGain(); master.gain.value = muted ? 0 : 0.9;
     master.connect(comp); comp.connect(ctx.destination);
+    crowdBus = ctx.createGain(); crowdBus.gain.value = 1; crowdBus.connect(master);
     build();
     loadSamples();
     voProbe();
@@ -104,7 +107,7 @@
   function loadSamples() {
     for (const [key, names] of Object.entries(SAMPLE_FILES)) {
       for (const n of names) {
-        fetch('/assets/sfx/' + n + '.mp3?v=3').then(r => r.ok ? r.arrayBuffer() : null).then(ab => {
+        fetch('/assets/sfx/' + n + '.mp3?v=4').then(r => r.ok ? r.arrayBuffer() : null).then(ab => {
           if (!ab) return;
           return new Promise(res => ctx.decodeAudioData(ab, res, () => res(null))).then(b => { if (b) (samples[key] = samples[key] || []).push(b); if (key === 'ambience' && b) loopAmbience(); if (key === 'roll' && b) useRollingSample(b); if (key === 'music' && b && musicWanted) music(true); });
         }).catch(() => {});
@@ -112,13 +115,13 @@
     }
   }
 
-  function play(buf, gain, rate, pan, when) {
+  function play(buf, gain, rate, pan, when, out) {
     if (!ctx || !buf) return;
     const src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate || 1;
     const g = ctx.createGain(); g.gain.value = gain;
     let node = g;
     if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan || 0)); g.connect(p); node = p; }
-    src.connect(g); node.connect(master);
+    src.connect(g); node.connect(out || master);
     src.start(when || 0);
   }
   const pick = (key) => {
@@ -149,7 +152,7 @@
       if (!ctx) return;
       const map = { huge: 'roar', big: 'cheer', groan: 'groan', foul: 'groan', gold: 'cheer', win: 'applause' };
       const key = map[kind]; if (!key) return;
-      if (samples[key]) return play(samples[key][0], vo.ok ? 0.4 : 0.8, 1, 0); // sit under the announcer
+      if (samples[key]) return play(samples[key][0], vo.ok ? 0.4 : 0.8, 1, 0, 0, crowdBus); // sits under the announcer
       if (key === 'roar' || key === 'cheer' || key === 'applause') play(bufs.cheer[0], key === 'roar' ? 0.35 : 0.22, key === 'roar' ? 0.9 : 1.1, 0);
       if (key === 'groan') tone([[220, 0], [174, 0.18]], 0.12, 'triangle', 0.5);
     },
@@ -206,11 +209,11 @@
    * another; if the queue backs up, stale lines are dropped so the voice never lags the play. */
   const vo = { off: false, ok: false, probed: null, cache: {}, queue: [], busy: false };
   function voProbe() {
-    if (!vo.probed) vo.probed = fetch('/assets/vo/vo_double.mp3?v=3', { method: 'HEAD' }).then(r => { vo.off = !r.ok; vo.ok = r.ok; }).catch(() => { vo.off = true; });
+    if (!vo.probed) vo.probed = fetch('/assets/vo/vo_double.mp3?v=4', { method: 'HEAD' }).then(r => { vo.off = !r.ok; vo.ok = r.ok; }).catch(() => { vo.off = true; });
     return vo.probed;
   }
   function voLoad(key) {
-    if (!vo.cache[key]) vo.cache[key] = fetch('/assets/vo/vo_' + key + '.mp3?v=3').then(r => r.ok ? r.arrayBuffer() : null)
+    if (!vo.cache[key]) vo.cache[key] = fetch('/assets/vo/vo_' + key + '.mp3?v=4').then(r => r.ok ? r.arrayBuffer() : null)
       .then(ab => ab && new Promise(res => ctx.decodeAudioData(ab, res, () => res(null)))).catch(() => null);
     return vo.cache[key];
   }
@@ -224,7 +227,13 @@
       const src = ctx.createBufferSource(); src.buffer = buf;
       const g = ctx.createGain(); g.gain.value = 1.0; src.connect(g); g.connect(master);
       if (musicGain && musicWanted) musicGain.gain.setTargetAtTime(0.08, ctx.currentTime, 0.1); // duck the music under the voice
-      src.onended = () => { vo.busy = false; if (musicGain && musicWanted) musicGain.gain.setTargetAtTime(0.22, ctx.currentTime, 0.4); setTimeout(voNext, 120); };
+      if (crowdBus) crowdBus.gain.setTargetAtTime(0.3, ctx.currentTime, 0.05); // and the crowd, so the voice stays clear
+      src.onended = () => {
+        vo.busy = false;
+        if (musicGain && musicWanted) musicGain.gain.setTargetAtTime(0.22, ctx.currentTime, 0.4);
+        if (crowdBus && !vo.queue.length) crowdBus.gain.setTargetAtTime(1, ctx.currentTime, 0.3);
+        setTimeout(voNext, 120);
+      };
       src.start();
     });
   }
