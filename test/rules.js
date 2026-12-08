@@ -1,0 +1,104 @@
+'use strict';
+// Rules checks with hand-made shot results.
+const assert = require('assert');
+const Rules = require('../lib/rules');
+const { BY_ID } = require('../lib/tables');
+
+const players = n => Array.from({ length: n }, (_, i) => ({ id: 'p' + (i + 1) }));
+const result = (g, o) => {
+  const potted = (o.potted || []).map(id => ({ id, pocket: o.pocket || 0 }));
+  const gone = new Set(potted.map(p => p.id));
+  return { potted, balls: g.balls.filter(b => !gone.has(b.id)), firstHit: o.firstHit === undefined ? 1 : o.firstHit, banked: o.banked || [], combos: [], events: o.events || [], railAfterHit: true };
+};
+function game(mode, n, extra) {
+  const cfg = Rules.normaliseConfig({ mode, table: 'local', ...(extra || {}) });
+  const g = Rules.newGame(cfg, players(n));
+  Rules.startFrame(g, () => 0.3);
+  return g;
+}
+
+// 8-ball: break, open table, groups, fouls, the black.
+let g = game('eightball', 2);
+assert.strictEqual(Rules.shooterId(g), 'p1');
+assert.strictEqual(g.ballInHand, 'baulk');
+let s = Rules.applyShot(g, result(g, { potted: [3], firstHit: 1 }));
+assert(s.keepTurn, 'potting on the break keeps the turn');
+assert(!g.groups.p1, 'table stays open after the break');
+s = Rules.applyShot(g, result(g, { potted: [11], firstHit: 11 }));
+assert.strictEqual(g.groups.p1, 'stripes'); assert.strictEqual(g.groups.p2, 'solids');
+assert(s.keepTurn);
+s = Rules.applyShot(g, result(g, { potted: [], firstHit: 2 }));
+assert(s.foul, 'hitting the other group first is a foul');
+assert.strictEqual(Rules.shooterId(g), 'p2'); assert.strictEqual(g.ballInHand, 'anywhere');
+s = Rules.applyShot(g, result(g, { potted: [0], firstHit: 2 }));
+assert(s.foul && /In-off/.test(s.reason)); assert(g.balls.some(b => b.id === 0), 'white comes back');
+assert.strictEqual(Rules.shooterId(g), 'p1');
+s = Rules.applyShot(g, result(g, { potted: [8], firstHit: 8 }));
+assert(s.frameOver && g.over && g.winnerIds[0] === 'p2', 'black too early loses');
+
+// 8-ball: clearing up then the black wins.
+g = game('eightball', 2);
+Rules.applyShot(g, result(g, { potted: [], firstHit: 1 }));      // p1 breaks, nothing
+Rules.applyShot(g, result(g, { potted: [1], firstHit: 1 }));     // p2 takes solids
+g.balls = g.balls.filter(b => b.id === 0 || b.id === 8 || b.id > 8);
+s = Rules.applyShot(g, result(g, { potted: [8], firstHit: 8 }));
+assert(s.frameOver && g.winnerIds[0] === 'p2', 'legal black wins');
+
+// Teams when there are four players.
+g = game('eightball', 4);
+assert.deepStrictEqual(g.teams, { A: ['p1', 'p3'], B: ['p2', 'p4'] });
+Rules.applyShot(g, result(g, { potted: [] }));
+assert.strictEqual(Rules.shooterId(g), 'p2');
+Rules.applyShot(g, result(g, { potted: [] }));
+assert.strictEqual(Rules.shooterId(g), 'p3');
+
+// Killer: lives, extra life for the black, elimination, re-rack.
+g = game('killer', 3, { lives: 3 });
+Rules.applyShot(g, result(g, { potted: [] }));
+assert.strictEqual(g.lives.p1, 2);
+Rules.applyShot(g, result(g, { potted: [8], firstHit: 8 }));
+assert.strictEqual(g.lives.p2, 4, 'black gives an extra life');
+g.lives.p3 = 1;
+Rules.applyShot(g, result(g, { potted: [] }));
+assert(g.out.p3, 'last life lost means out');
+assert.strictEqual(Rules.shooterId(g), 'p1', 'turn skips players who are out');
+g.balls = g.balls.filter(b => b.id === 0 || b.id === 5);
+Rules.applyShot(g, result(g, { potted: [5], firstHit: 5 }));
+assert.strictEqual(g.balls.length, 16, 're-rack when the table is empty');
+g.lives.p2 = 1;
+s = Rules.applyShot(g, result(g, { potted: [] }));
+assert(s.frameOver && g.winnerIds[0] === 'p1');
+
+// Pot Luck: face value, golden pocket doubles, foul costs 5, keep the turn after a pot.
+g = game('potluck', 2);
+g.golden = 2;
+s = Rules.applyShot(g, result(g, { potted: [7], firstHit: 7, pocket: 2 }));
+assert.strictEqual(g.scores.p1, 14); assert(s.keepTurn);
+s = Rules.applyShot(g, result(g, { potted: [0], firstHit: 3 }));
+assert.strictEqual(g.scores.p1, 9); assert.strictEqual(Rules.shooterId(g), 'p2');
+g.balls = g.balls.filter(b => b.id === 0 || b.id === 15);
+s = Rules.applyShot(g, result(g, { potted: [15], firstHit: 15, pocket: 1 }));
+assert(s.frameOver && g.winnerIds[0] === 'p2', 'clearing the table ends the frame, highest score wins');
+
+// Best of three carries on to the next frame.
+g = game('killer', 2, { frames: 3, lives: 3 });
+g.lives.p1 = 1; s = Rules.applyShot(g, result(g, { potted: [] }));
+assert(s.frameOver && !g.over);
+Rules.startFrame(g, () => 0.5);
+assert.strictEqual(g.frameNo, 2); assert.strictEqual(Rules.shooterId(g), 'p2', 'breaks alternate');
+
+// Tour mode walks through every table.
+const tour = Rules.newGame(Rules.normaliseConfig({ mode: 'practice', table: 'tour', frames: 5 }), players(1));
+const seen = []; for (let i = 0; i < 3; i++) { Rules.startFrame(tour); seen.push(tour.tableId); }
+assert.deepStrictEqual(seen, ['local', 'round', 'honeycomb']);
+assert(BY_ID.swiss.pockets.length === 10);
+console.log('rules: OK');
+// Pot Luck ends after its rounds even if balls are left.
+{
+  const g2 = game('potluck', 2);
+  let s2 = null;
+  for (let i = 0; i < 100 && !(s2 && s2.frameOver); i++) s2 = Rules.applyShot(g2, result(g2, { potted: [] }));
+  assert(s2.frameOver, 'Pot Luck must end after ' + Rules.POTLUCK_ROUNDS + ' rounds');
+  assert.strictEqual(g2.history.length, Rules.POTLUCK_ROUNDS * 2);
+  console.log('rules: Pot Luck rounds OK');
+}

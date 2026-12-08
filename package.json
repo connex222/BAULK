@@ -1,0 +1,14 @@
+{
+  "name": "baulk",
+  "version": "1.0.0",
+  "description": "BAULK - TV + phone party pool on ten crazy tables. The TV is the table, your phone is the cue.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/physics.js && node test/rules.js && node test/party.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" },
+  "license": "UNLICENSED",
+  "private": true
+}
