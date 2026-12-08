@@ -579,7 +579,7 @@ function renderEnd() {
   const w = state.players.find(p => p.id === ids[0]);
   const iWon = ids.includes(myId);
   $('endBig').textContent = g.over ? (iWon ? 'YOU WIN!' : (w ? w.name : '?') + ' WINS') : (iWon ? 'FRAME TO YOU!' : 'FRAME TO ' + (w ? w.name : '?').toUpperCase());
-  if (w) BaulkAvatars.fill($('endImg'), avById[w.avatarId]);
+  if (w) BaulkAvatars.fill($('endImg'), avById[w.avatarId], true);
   $('endSub').textContent = g.over ? '' : 'Next frame starts in a moment…';
   $('endCap').style.display = g.over && isCaptain() ? 'flex' : 'none';
   if (iWon) buzz([60, 40, 60, 40, 200]);

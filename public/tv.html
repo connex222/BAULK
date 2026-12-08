@@ -645,7 +645,7 @@ function buildStrip() {
 
 /* ----------------------------------------------------------- the UI */
 function avatarOf(p) { return p && avatarsById[p.avatarId]; }
-function imgFor(p) { const i = document.createElement('img'); i.alt = ''; BaulkAvatars.fill(i, avatarOf(p)); return i; }
+function imgFor(p, full) { const i = document.createElement('img'); i.alt = ''; BaulkAvatars.fill(i, avatarOf(p), full); return i; }
 function nameOf(id) { const p = state && state.players.find(x => x.id === id); return p ? p.name : '?'; }
 
 function renderLobby() {
@@ -818,7 +818,7 @@ function renderEnd() {
   $('endScreen').classList.add('show');
   $('endTitle').textContent = g.over ? (ids.length > 1 ? 'IT\'S A DRAW!' : 'CHAMPION') : 'FRAME ' + g.frameNo + ' TO';
   const w = $('endWinners'); w.innerHTML = '';
-  for (const id of ids) { const p = s.players.find(x => x.id === id) || { name: '?' }; const f = document.createElement('figure'); f.appendChild(imgFor(p)); const c = document.createElement('figcaption'); c.textContent = p.name; f.appendChild(c); w.appendChild(f); }
+  for (const id of ids) { const p = s.players.find(x => x.id === id) || { name: '?' }; const f = document.createElement('figure'); f.appendChild(imgFor(p, true)); const c = document.createElement('figcaption'); c.textContent = p.name; f.appendChild(c); w.appendChild(f); }
   const parts = g.order.map(id => nameOf(id) + ' ' + (g.mode === 'potluck' && !g.over ? g.scores[id] + ' pts' : (g.frameWins[id] || 0)));
   $('endScore').textContent = g.frames > 1 || g.mode === 'potluck' ? parts.join('  ·  ') : '';
   $('endNote').textContent = g.over ? 'Captain: Rematch or Back to lobby on your phone' : 'Next frame coming up…';

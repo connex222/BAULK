@@ -27,7 +27,7 @@ BAULK (rhymes with "fork": the line you break from) is a TV + phone party pool g
 
 ## 3. Avatars (portraits)
 
-12 characters. Same quality and style as the OCHE cast: **HQ cartoon caricature, full body, painterly detail, warm rim light, dark vignette background, 1024 × 1536 PNG**. Each one holds or leans on a pool cue. Exact filenames matter. Put them in `public/assets/img/avatars/`. Until a file exists the game draws a stand-in from the colours in `lib/avatars.js`.
+12 characters. Same quality and style as the OCHE cast: **HQ cartoon caricature, full body, painterly detail, warm rim light, dark vignette background, 1024 × 1536 PNG**. Each one holds or leans on a pool cue. **Done:** the 12 portraits are in the game. The 1024 × 1536 PNG originals were shrunk to `public/assets/img/avatars/avatar_NN_name.jpg` (640 × 960, full body, used on win screens) plus `face_NN_name.jpg` (360 × 480 head-and-shoulders crops, used in the small player boxes). To replace one, make a new PNG with the prompt below and ask Claude to process it. If a file is missing the game draws a stand-in from the colours in `lib/avatars.js`.
 
 **Style line to add to every prompt:**
 > High-quality cartoon caricature illustration, full body, standing, exaggerated friendly proportions, rich painterly detail, warm pool-hall lighting with a soft rim light, dark brown vignette background, 1024×1536 portrait, no text, no logos, no real people.
@@ -49,7 +49,7 @@ BAULK (rhymes with "fork": the line you break from) is a TV + phone party pool g
 
 ## 4. Sound (Creative Claw)
 
-Put files in `public/assets/sfx/` as **MP3**. Every file is optional: anything missing uses the built-in modelled sound. Keep files **dry, close-mic'd, no music, no reverb tails**, trimmed tight to the start of the sound (the game syncs them to the physics to the millisecond).
+**Done:** all 23 sounds are in `public/assets/sfx/`. Put replacement files there as **MP3**. Every file is optional: anything missing uses the built-in modelled sound. Keep files **dry, close-mic'd, no music, no reverb tails**, trimmed tight to the start of the sound (the game syncs them to the physics to the millisecond).
 
 | File | Length | What it is | Creative Claw prompt |
 |---|---|---|---|

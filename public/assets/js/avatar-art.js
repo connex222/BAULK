@@ -1,5 +1,5 @@
 /*
- * BAULK avatar portraits. Uses the real portrait PNG when it exists in /assets/img/avatars/,
+ * BAULK avatar portraits. Uses the real portraits (JPG) when they exist in /assets/img/avatars/,
  * otherwise paints a stand-in character from the cast's colours so every player still has a face.
  */
 (function () {
@@ -91,28 +91,35 @@
     return c;
   }
 
-  /** Returns a promise of an image-like source (real portrait or stand-in canvas). */
-  function portrait(av) {
+  /**
+   * Returns a promise of an image-like source. Small slots get the head-and-shoulders crop,
+   * big ones (full = true) the whole character. Missing files fall back to the stand-in.
+   */
+  function load(url) {
+    return new Promise(resolve => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => resolve(null); img.src = url; });
+  }
+  function portrait(av, full) {
     if (!av) return Promise.resolve(null);
-    if (cache.has(av.id)) return cache.get(av.id);
-    const p = new Promise(resolve => {
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = () => resolve(standIn(av, 200));
-      img.src = '/assets/img/avatars/' + av.file;
-    });
-    cache.set(av.id, p);
+    const key = av.id + (full ? ':full' : ':face');
+    if (cache.has(key)) return cache.get(key);
+    const base = '/assets/img/avatars/';
+    const first = full || !av.face ? av.file : av.face, second = full || !av.face ? null : av.file;
+    const p = load(base + first)
+      .then(img => img || (second ? load(base + second) : null))
+      .then(img => img || standIn(av, 200));
+    cache.set(key, p);
     return p;
   }
   /** Fill an <img> element with the portrait. */
   const urls = new Map();
-  function fill(imgEl, av) {
+  function fill(imgEl, av, full) {
     if (!av) return;
-    if (urls.has(av.id)) { imgEl.src = urls.get(av.id); return; }
-    portrait(av).then(src => {
+    const key = av.id + (full ? ':full' : ':face');
+    if (urls.has(key)) { imgEl.src = urls.get(key); return; }
+    portrait(av, full).then(src => {
       if (!src) return;
       const u = src instanceof HTMLCanvasElement ? src.toDataURL() : src.src;
-      urls.set(av.id, u); imgEl.src = u;
+      urls.set(key, u); imgEl.src = u;
     });
   }
 
