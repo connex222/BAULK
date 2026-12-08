@@ -103,7 +103,7 @@
   function loadSamples() {
     for (const [key, names] of Object.entries(SAMPLE_FILES)) {
       for (const n of names) {
-        fetch('/assets/sfx/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(ab => {
+        fetch('/assets/sfx/' + n + '.mp3?v=3').then(r => r.ok ? r.arrayBuffer() : null).then(ab => {
           if (!ab) return;
           return new Promise(res => ctx.decodeAudioData(ab, res, () => res(null))).then(b => { if (b) (samples[key] = samples[key] || []).push(b); if (key === 'ambience' && b) loopAmbience(); if (key === 'roll' && b) useRollingSample(b); if (key === 'music' && b && musicWanted) music(true); });
         }).catch(() => {});
