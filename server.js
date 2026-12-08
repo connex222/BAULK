@@ -42,7 +42,7 @@ const TYPES = {
   '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.txt': 'text/plain'
 };
 const ROUTES = { '/': 'index.html', '/tv': 'tv.html', '/phone': 'phone.html' };
-const SHARED = { '/shared/tables.js': path.join(__dirname, 'lib', 'tables.js'), '/shared/playback.js': path.join(__dirname, 'lib', 'playback.js') };
+const SHARED = { '/shared/tables.js': path.join(__dirname, 'lib', 'tables.js'), '/shared/playback.js': path.join(__dirname, 'lib', 'playback.js'), '/shared/announcer.js': path.join(__dirname, 'lib', 'announcer.js') };
 const CATALOG = JSON.stringify({
   modes: Rules.MODES, options: Rules.OPTIONS,
   tables: TABLE_LIST.map(t => ({ id: t.id, name: t.name, blurb: t.blurb, pockets: t.pocketCount })),

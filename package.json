@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node test/physics.js && node test/rules.js && node test/party.js"
+    "test": "node test/physics.js && node test/rules.js && node test/announcer.js && node test/party.js"
   },
   "engines": { "node": ">=18" },
   "dependencies": { "ws": "^8.18.0" },

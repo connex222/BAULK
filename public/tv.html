@@ -193,6 +193,7 @@ body.pointer { cursor: default; }
 <script src="/assets/js/qrcode.js"></script>
 <script src="/shared/tables.js"></script>
 <script src="/shared/playback.js"></script>
+<script src="/shared/announcer.js"></script>
 <script src="/assets/js/balls.js?v=3"></script>
 <script src="/assets/js/sound.js?v=3"></script>
 <script src="/assets/js/avatar-art.js?v=3"></script>
@@ -640,6 +641,9 @@ function buildStrip() {
 
 /* ----------------------------------------------------------- the UI */
 function avatarOf(p) { return p && avatarsById[p.avatarId]; }
+/* Announcer line keys use the character's id: everyone at the table is a different character. */
+function voKey(prefix, id) { const p = state && state.players.find(x => x.id === id); return p && p.avatarId ? prefix + p.avatarId : null; }
+function sayLines(...keys) { if (SND.say) SND.say(...keys.filter(Boolean)); }
 function imgFor(p, full) { const i = document.createElement('img'); i.alt = ''; BaulkAvatars.fill(i, avatarOf(p), full); return i; }
 function nameOf(id) { const p = state && state.players.find(x => x.id === id); return p ? p.name : '?'; }
 
@@ -753,6 +757,7 @@ function runCallouts() {
   if (c.reason) { $('reason').textContent = c.reason; $('reason').classList.add('show'); setTimeout(() => { $('reason').classList.remove('show'); callBusy = false; runCallouts(); }, 2400); return; }
   el.className = ''; el.textContent = c.text; void el.offsetWidth; el.className = 'show ' + c.kind;
   SND.crowd(c.kind); if (c.kind === 'foul') SND.foul();
+  sayLines(BaulkAnnouncer.forCallout(c.text));
   setTimeout(() => { el.classList.remove('show'); setTimeout(() => { callBusy = false; runCallouts(); }, 250); }, c.kind === 'huge' ? 2100 : 1400);
 }
 
@@ -784,6 +789,7 @@ function runIntro() {
       $('introPk').textContent = target.pocketCount + ' POCKETS';
       $('introInfo').classList.add('show');
       SND.crowd('big');
+      sayLines('table_' + target.id, voKey('break_', g.shooter));
     }
   })(t0);
 }
@@ -801,6 +807,10 @@ function renderEnd() {
   $('endScore').textContent = g.frames > 1 || g.mode === 'potluck' ? parts.join('  ·  ') : '';
   $('endNote').textContent = g.over ? 'Captain: Rematch or Back to lobby on your phone' : 'Next frame coming up…';
   SND.win();
+  if (!g.over) sayLines(ids.length === 1 ? voKey('frame_', ids[0]) : null);
+  else if (ids.length > 1 && g.teams) sayLines('team_wins');
+  else if (ids.length > 1) sayLines('draw');
+  else sayLines(voKey('wins_', ids[0]));
 }
 
 /* ---------------------------------------------------------- state */
@@ -833,6 +843,10 @@ function applyState(s) {
   else $('endScreen').classList.remove('show');
   if (s.phase === 'aim' && (lastShooter !== g.shooter || lastPhase !== 'aim')) {
     SND.turn(); aim.live = false; cueAnim.pull = 0.03;
+    if (lastShooter && lastShooter !== g.shooter && lastPhase !== 'intro') sayLines(voKey('play_', g.shooter));
+  }
+  if (s.phase === 'intro' && lastPhase !== 'intro' && SND.preloadVoice) {
+    SND.preloadVoice(s.players.filter(p => p.avatarId).flatMap(p => ['break_', 'play_', 'frame_', 'wins_'].map(k => k + p.avatarId)).concat('table_' + g.tableId));
   }
   lastShooter = g.shooter; lastPhase = s.phase;
 }

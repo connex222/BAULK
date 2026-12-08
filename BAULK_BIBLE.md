@@ -1,6 +1,6 @@
 # BAULK: Master Game, Graphics and Sound Bible
 
-**One document, three builders.** Claude owns code, physics and rules. Creative Claw (or ChatGPT) owns the portraits and sounds (and any future announcer voice. If something here changes, update this file first.
+**One document, three builders.** Claude owns code, physics and rules. Creative Claw (or ChatGPT) owns the portraits, sounds and announcer voice. If something here changes, update this file first.
 
 ---
 
@@ -84,7 +84,12 @@ Either drop the MP3/PNG files straight into `public/assets/...`, **or** list the
 
 ## 5. The caller
 
-No spoken caller. The browser's built-in voice sounded robotic, so it was removed: call-outs (DOUBLE!, FOUL, GAME SHOT!) are shown big on the TV and the crowd sounds react. A real recorded announcer could be added later as MP3 files.
+A recorded announcer: a warm Northern pub compere (an original voice, not an impression of anyone real). The browser's built-in robot voice is gone for good.
+
+- **Lines:** 82 MP3s in `public/assets/vo/`, named `vo_<key>.mp3`. The list lives in `lib/announcer.js`; `ANNOUNCER_PROMPT.txt` is generated from it with `node tools/announcer-prompt.js` (the tests fail if they drift apart).
+- **When it speaks (TV only):** the table name and who breaks at each frame intro; the big call-outs (DOUBLE!, FOUL, GAME SHOT! ...); "X to play" when the turn passes; the frame and match winner. SAFE and NO POT stay quiet because they happen all the time.
+- **Players by character:** lines use the character's nickname ("Granny Pots to break"), never typed names, so every line can be pre-recorded.
+- **Optional:** if `vo_double.mp3` is missing the announcer is off for the session (one request, no errors). Lines queue; stale ones (over 4 s late) are dropped; music ducks under the voice.
 
 ## 6. Rules summary
 

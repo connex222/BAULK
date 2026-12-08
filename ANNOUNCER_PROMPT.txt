@@ -1,0 +1,128 @@
+BAULK - ANNOUNCER VOICE PROMPT (paste all of this into ChatGPT with Creative Claw)
+=====================================================================================
+
+Use Creative Claw's voiceover / text-to-speech tool to record 82 short voice lines for a pub pool party game called BAULK, then give me ONE zip file.
+
+THE VOICE (use the SAME voice and settings for every single line)
+- A warm, cheeky Northern English pub compere, aged about 45. Friendly, a bit of a showman, quick wit.
+- Think "local pub quiz host who loves the pool league", not a TV sports commentator.
+- An ORIGINAL voice: do not imitate, clone or name any real person, celebrity or commentator.
+- British English pronunciation. Natural, not robotic. Energetic but never shouting or distorted.
+
+TECHNICAL
+- Format: MP3, mono, 44.1 kHz, 128 kbps.
+- Trim silence: no more than 0.05 s before the first word and 0.2 s after the last.
+- Loudness: peak about -1 dB, every line at the same loudness.
+- No music, no sound effects, no crowd, no reverb or echo. Just the voice, clean and dry.
+- Each line is a separate file named EXACTLY as listed below (lowercase, underscores, .mp3).
+- Say the text exactly as written. Character names are nicknames - read them naturally:
+  "In-Off" = "in off", "Kiss Kiss" = "kiss kiss", "The Duchess" = "the duchess".
+
+DELIVERY
+- Call-outs: Punchy and excited, like reacting to the shot live. "Foul!" and "In-off!" a bit cheeky, "Black too early" a groan.
+- Table names (frame intro): Build-up drama: slight pause after "Tonight's table...", then land the name big.
+- Whose break: Clear and confident, an MC introducing the break.
+- Whose turn: Quick and friendly, conversational. These play a lot, so keep them short and light.
+- Frame won: Celebratory, rising at the end.
+- Match won: The biggest read of all: full champion announcement.
+
+THE LINES (file name  ->  what to say)
+
+--- Call-outs (22) ---
+vo_double.mp3  ->  Double!
+vo_treble.mp3  ->  Treble!
+vo_what_a_shot.mp3  ->  What a shot!
+vo_bank_shot.mp3  ->  Bank shot!
+vo_plant.mp3  ->  What a plant!
+vo_rattled.mp3  ->  Ooh, rattled the jaws.
+vo_killed.mp3  ->  Killed!
+vo_life_lost.mp3  ->  That's a life gone.
+vo_foul.mp3  ->  Foul!
+vo_in_off.mp3  ->  In-off!
+vo_game_shot.mp3  ->  Game shot!
+vo_on_the_black.mp3  ->  On the black.
+vo_on_solids.mp3  ->  Solids it is.
+vo_on_stripes.mp3  ->  Stripes it is.
+vo_black_on_break.mp3  ->  Black on the break! Back on the spot.
+vo_black_too_early.mp3  ->  Oh no! The black's gone down too early!
+vo_extra_life.mp3  ->  The black! Extra life!
+vo_last_one_standing.mp3  ->  Last one standing!
+vo_golden_pocket.mp3  ->  Golden pocket! Double points!
+vo_table_cleared.mp3  ->  Table cleared!
+vo_rerack.mp3  ->  Re-rack!
+vo_time.mp3  ->  Time! That's the last round.
+
+--- Table names (frame intro) (10) ---
+vo_table_local.mp3  ->  Tonight's table... The Local!
+vo_table_round.mp3  ->  Tonight's table... Round Table!
+vo_table_honeycomb.mp3  ->  Tonight's table... Honeycomb!
+vo_table_triangle.mp3  ->  Tonight's table... Three Corners!
+vo_table_dogleg.mp3  ->  Tonight's table... Dog-Leg!
+vo_table_peanut.mp3  ->  Tonight's table... The Peanut!
+vo_table_cross.mp3  ->  Tonight's table... Crossroads!
+vo_table_diamond.mp3  ->  Tonight's table... The Diamond!
+vo_table_bowtie.mp3  ->  Tonight's table... Bow Tie!
+vo_table_swiss.mp3  ->  Tonight's table... Swiss Cheese!
+
+--- Whose break (12) ---
+vo_break_chalky.mp3  ->  Chalky to break.
+vo_break_kiss_kiss_kerry.mp3  ->  Kiss Kiss to break.
+vo_break_the_breaker.mp3  ->  The Breaker to break.
+vo_break_granny_pots.mp3  ->  Granny Pots to break.
+vo_break_the_professor.mp3  ->  The Professor to break.
+vo_break_screwback_steve.mp3  ->  Screwback to break.
+vo_break_side_pocket_sal.mp3  ->  Side Pocket to break.
+vo_break_rack_attack_raj.mp3  ->  Rack Attack to break.
+vo_break_in_off_ian.mp3  ->  In-Off to break.
+vo_break_cushion_carol.mp3  ->  Cushions to break.
+vo_break_lucky_len.mp3  ->  Lucky to break.
+vo_break_the_duchess.mp3  ->  The Duchess to break.
+
+--- Whose turn (12) ---
+vo_play_chalky.mp3  ->  Chalky to play.
+vo_play_kiss_kiss_kerry.mp3  ->  Kiss Kiss to play.
+vo_play_the_breaker.mp3  ->  The Breaker to play.
+vo_play_granny_pots.mp3  ->  Granny Pots to play.
+vo_play_the_professor.mp3  ->  The Professor to play.
+vo_play_screwback_steve.mp3  ->  Screwback to play.
+vo_play_side_pocket_sal.mp3  ->  Side Pocket to play.
+vo_play_rack_attack_raj.mp3  ->  Rack Attack to play.
+vo_play_in_off_ian.mp3  ->  In-Off to play.
+vo_play_cushion_carol.mp3  ->  Cushions to play.
+vo_play_lucky_len.mp3  ->  Lucky to play.
+vo_play_the_duchess.mp3  ->  The Duchess to play.
+
+--- Frame won (12) ---
+vo_frame_chalky.mp3  ->  And that's the frame to Chalky!
+vo_frame_kiss_kiss_kerry.mp3  ->  And that's the frame to Kiss Kiss!
+vo_frame_the_breaker.mp3  ->  And that's the frame to The Breaker!
+vo_frame_granny_pots.mp3  ->  And that's the frame to Granny Pots!
+vo_frame_the_professor.mp3  ->  And that's the frame to The Professor!
+vo_frame_screwback_steve.mp3  ->  And that's the frame to Screwback!
+vo_frame_side_pocket_sal.mp3  ->  And that's the frame to Side Pocket!
+vo_frame_rack_attack_raj.mp3  ->  And that's the frame to Rack Attack!
+vo_frame_in_off_ian.mp3  ->  And that's the frame to In-Off!
+vo_frame_cushion_carol.mp3  ->  And that's the frame to Cushions!
+vo_frame_lucky_len.mp3  ->  And that's the frame to Lucky!
+vo_frame_the_duchess.mp3  ->  And that's the frame to The Duchess!
+
+--- Match won (14) ---
+vo_wins_chalky.mp3  ->  Chalky wins the match!
+vo_wins_kiss_kiss_kerry.mp3  ->  Kiss Kiss wins the match!
+vo_wins_the_breaker.mp3  ->  The Breaker wins the match!
+vo_wins_granny_pots.mp3  ->  Granny Pots wins the match!
+vo_wins_the_professor.mp3  ->  The Professor wins the match!
+vo_wins_screwback_steve.mp3  ->  Screwback wins the match!
+vo_wins_side_pocket_sal.mp3  ->  Side Pocket wins the match!
+vo_wins_rack_attack_raj.mp3  ->  Rack Attack wins the match!
+vo_wins_in_off_ian.mp3  ->  In-Off wins the match!
+vo_wins_cushion_carol.mp3  ->  Cushions wins the match!
+vo_wins_lucky_len.mp3  ->  Lucky wins the match!
+vo_wins_the_duchess.mp3  ->  The Duchess wins the match!
+vo_team_wins.mp3  ->  And the winning team takes it!
+vo_draw.mp3  ->  It's a draw! Honours even.
+
+DELIVERABLE
+- One zip file called baulk_vo.zip containing a folder called vo with all 82 MP3 files inside.
+- Before you send it, check: 82 files, every name matches the list exactly, same voice throughout.
+- If you cannot do all 82 in one go, do them in batches by section and keep the same voice and settings.

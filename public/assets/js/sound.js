@@ -198,5 +198,46 @@
     const src = ctx.createBufferSource(); src.buffer = samples.ambience[0]; src.loop = true;
     const g = ctx.createGain(); g.gain.value = 0.18; src.connect(g); g.connect(master); src.start();
   }
+
+  /* ------------------------------------------------ announcer voice
+   * One MP3 per line in /assets/vo/vo_<key>.mp3 (see lib/announcer.js). Optional: if the first
+   * probe file is missing the announcer stays silent for the whole session. Lines queue one after
+   * another; if the queue backs up, stale lines are dropped so the voice never lags the play. */
+  const vo = { off: false, probed: null, cache: {}, queue: [], busy: false };
+  function voProbe() {
+    if (!vo.probed) vo.probed = fetch('/assets/vo/vo_double.mp3?v=3', { method: 'HEAD' }).then(r => { vo.off = !r.ok; }).catch(() => { vo.off = true; });
+    return vo.probed;
+  }
+  function voLoad(key) {
+    if (!vo.cache[key]) vo.cache[key] = fetch('/assets/vo/vo_' + key + '.mp3?v=3').then(r => r.ok ? r.arrayBuffer() : null)
+      .then(ab => ab && new Promise(res => ctx.decodeAudioData(ab, res, () => res(null)))).catch(() => null);
+    return vo.cache[key];
+  }
+  function voNext() {
+    if (vo.busy || !vo.queue.length) return;
+    const item = vo.queue.shift();
+    if (performance.now() - item.at > 4000) return voNext(); // too late to be useful
+    vo.busy = true;
+    voLoad(item.key).then(buf => {
+      if (!buf || !ctx) { vo.busy = false; return voNext(); }
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const g = ctx.createGain(); g.gain.value = 1.0; src.connect(g); g.connect(master);
+      if (musicGain && musicWanted) musicGain.gain.setTargetAtTime(0.08, ctx.currentTime, 0.1); // duck the music under the voice
+      src.onended = () => { vo.busy = false; if (musicGain && musicWanted) musicGain.gain.setTargetAtTime(0.22, ctx.currentTime, 0.4); setTimeout(voNext, 120); };
+      src.start();
+    });
+  }
+  /** Say one or more lines in order, e.g. S.say('table_round', 'break_granny_pots'). */
+  S.say = function (...keys) {
+    if (!ctx || muted) return;
+    voProbe().then(() => {
+      if (vo.off) return;
+      for (const key of keys) if (key) { vo.queue.push({ key, at: performance.now() }); voLoad(key); }
+      while (vo.queue.length > 3) vo.queue.shift();
+      voNext();
+    });
+  };
+  /** Fetch lines ahead of time (player names when the match starts). */
+  S.preloadVoice = function (keys) { if (!ctx) return; voProbe().then(() => { if (!vo.off) keys.forEach(voLoad); }); };
   window.BaulkSound = S;
 }());

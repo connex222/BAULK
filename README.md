@@ -5,7 +5,8 @@ TV + phone party pool on **ten crazy tables**. The TV is the table. Each player'
 - **Ten tables, 3 to 10 pockets:** The Local, Round Table, Honeycomb, Three Corners, Dog-Leg, The Peanut, Crossroads, The Diamond, Bow Tie and Swiss Cheese (holes in the middle of the cloth).
 - **Real physics:** balls slide then roll, follow and screw-back, side spin off the cushions, cloth friction, rattling jaws. The server plays every shot, so all screens agree.
 - **Real-looking balls:** each ball is drawn as a lit 3D sphere. The numbers and stripes turn as it rolls.
-- **Real sounds:** ball clicks, cushion thuds, pocket drops and rolling cloth are modelled from the physics. Creative Claw recordings drop in later with no code changes (see `BAULK_BIBLE.md`).
+- **Real sounds:** ball clicks, cushion thuds, pocket drops and rolling cloth are modelled from the physics. Creative Claw recordings replace them when present.
+- **Announcer:** a recorded pub compere calls the table, the turns, the big shots and the winner. Lines come from `ANNOUNCER_PROMPT.txt` (Creative Claw) and drop into `public/assets/vo/`; until then the game is simply quiet.
 - **Modes:** 8-Ball (teams for 3+ players), Killer, Pot Luck (golden ×2 pocket), Free Play. 1 to 8 players, 1 / best of 3 / best of 5 frames.
 - **Play the computer:** on your own (or short of players), the captain adds up to 3 computer players from the phone lobby: **Easy**, **Pub** or **Pro**. They take their shots on the TV with the same real physics.
 - **Tables per frame:** Roulette (random, with a spinning reel on the TV), Grand Tour (all ten in turn) or one chosen table.
@@ -29,6 +30,8 @@ TV + phone party pool on **ten crazy tables**. The TV is the table. Each player'
 | `public/assets/js/avatar-art.js` | Portraits, with drawn stand-ins until the art arrives |
 | `test/` | Physics, rules and full multiplayer tests |
 | `BAULK_BIBLE.md` | Art and sound brief for Creative Claw |
+| `ANNOUNCER_PROMPT.txt` | One-paste Creative Claw prompt for the 82 announcer lines |
+| `lib/announcer.js` | Announcer line list and call-out matching |
 
 ---
 
