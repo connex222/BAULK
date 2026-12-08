@@ -27,4 +27,7 @@ assert.strictEqual(forCallout('SAFE'), null);
 // The prompt file lists every file the game asks for.
 const prompt = fs.readFileSync(path.join(__dirname, '..', 'ANNOUNCER_PROMPT.txt'), 'utf8');
 for (const k of keys) assert(prompt.includes('vo_' + k + '.mp3'), 'prompt lists vo_' + k + '.mp3 (run node tools/announcer-prompt.js)');
+// Once recordings are in, every line must have its file.
+const voDir = path.join(__dirname, '..', 'public', 'assets', 'vo');
+if (fs.existsSync(voDir)) for (const k of keys) assert(fs.existsSync(path.join(voDir, 'vo_' + k + '.mp3')), 'recording vo_' + k + '.mp3');
 console.log('announcer: OK,', keys.length, 'lines');
