@@ -101,7 +101,7 @@ A recorded announcer: a warm Northern pub compere (an original voice, not an imp
 - **Lines:** 82 MP3s in `public/assets/vo/`, named `vo_<key>.mp3`. The list lives in `lib/announcer.js`; `ANNOUNCER_PROMPT.txt` is generated from it with `node tools/announcer-prompt.js` (the tests fail if they drift apart).
 - **When it speaks (TV only):** the table name and who breaks at each frame intro; the big call-outs (DOUBLE!, FOUL, GAME SHOT! ...); "X to play" when the turn passes; the frame and match winner. SAFE and NO POT stay quiet because they happen all the time.
 - **Players by character:** lines use the character's nickname ("Granny Pots to break"), never typed names, so every line can be pre-recorded.
-- **Recorded:** all 82 lines are in (MP3 mono 44.1 kHz 128k, peaks -1 dB). The test checks none go missing.
+- **Recorded:** all 99 lines are in (82 first session, 17 top-up for the new tables and modes) (MP3 mono 44.1 kHz 128k, peaks -1 dB). The test checks none go missing.
 - **No pile-ups:** the frame intro says only the table name; "X to break" plays when the frame starts. When the voice is on it replaces the turn ding and the intro cheer, and the crowd plays at half volume.
 - **Optional:** if `vo_double.mp3` is missing the announcer is off for the session (one request, no errors). Lines queue; stale ones (over 4 s late) are dropped; music ducks under the voice.
 
