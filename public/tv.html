@@ -68,6 +68,7 @@ body.pointer { cursor: default; }
 #callout.groan, #callout.foul { color: #ff8b7a; font-size: 110px; }
 #callout.info, #callout.points { color: #bff2d0; font-size: 96px; }
 #callout.quiet { color: #cfc6b3; font-size: 70px; }
+#lobby .solo { margin-top: 18px; font-size: 26px; color: #d8ccb0; }
 #reason { position: absolute; left: 730px; transform: translateX(-50%); max-width: 1200px; top: 590px; text-align: center; font-size: 40px; color: #ffd8cf; opacity: 0; transition: opacity .3s; background: rgba(12,8,6,.88); border: 2px solid #c0392b; border-radius: 18px; padding: 14px 34px; box-shadow: 0 10px 40px rgba(0,0,0,.7); white-space: nowrap; }
 #reason.show { opacity: 1; }
 
@@ -162,6 +163,7 @@ body.pointer { cursor: default; }
           <div class="code" id="codeBig">····</div>
         </div>
       </div>
+      <div class="how solo">Playing on your own? Add a computer player from your phone.</div>
     </div>
     <div class="right">
       <h2>PLAYERS</h2>
@@ -198,6 +200,7 @@ body.pointer { cursor: default; }
 const $ = id => document.getElementById(id);
 const BT = window.BaulkTables, R = BT.R, SND = window.BaulkSound;
 const CLOTH = { local: '#1E7A3C', round: '#1D5FA8', honeycomb: '#8A1F2D', triangle: '#5B3A8C', dogleg: '#127E7A', peanut: '#9C4A1A', cross: '#2D6B2F', diamond: '#2E3540', bowtie: '#A3242E', swiss: '#C29A1E' };
+const BOT_LABEL = { easy: 'EASY', pub: 'PUB', pro: 'PRO' };
 const DIFF = { easy: { line: 2.5, obj: 0.7, cue: 0.45 }, normal: { line: 1.4, obj: 0.32, cue: 0.18 }, pro: { line: 0.42, obj: 0, cue: 0 } };
 let catalog = null, avatarsById = {};
 let state = null, me = { code: null, hostKey: null };
@@ -660,7 +663,7 @@ function renderLobby() {
   for (let i = 0; i < 8; i++) {
     const p = s.players[i];
     const d = document.createElement('div'); d.className = 'lp' + (p && p.id === s.captainId ? ' cap' : '');
-    if (p) { d.style.setProperty('--c', p.colour); d.appendChild(imgFor(p)); const n = document.createElement('div'); n.textContent = p.name; d.appendChild(n); const sm = document.createElement('small'); sm.textContent = (avatarOf(p) || {}).nickname || ''; d.appendChild(sm); }
+    if (p) { d.style.setProperty('--c', p.colour); d.appendChild(imgFor(p)); const n = document.createElement('div'); n.textContent = p.name; d.appendChild(n); const sm = document.createElement('small'); sm.textContent = p.bot ? 'COMPUTER · ' + BOT_LABEL[p.bot] : (avatarOf(p) || {}).nickname || ''; d.appendChild(sm); }
     else { const e = document.createElement('div'); e.className = 'empty'; d.appendChild(e); }
     box.appendChild(d);
   }
@@ -696,7 +699,7 @@ function renderPanel() {
     const info = document.createElement('div');
     const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = p.name; info.appendChild(nm);
     const nk = document.createElement('div'); nk.className = 'nick';
-    nk.textContent = (g.teams ? 'Team ' + (g.teams.A.includes(id) ? 'A' : 'B') + ' · ' : '') + ((avatarOf(p) || {}).nickname || '');
+    nk.textContent = (g.teams ? 'Team ' + (g.teams.A.includes(id) ? 'A' : 'B') + ' · ' : '') + (p.bot ? 'Computer · ' + BOT_LABEL[p.bot] : ((avatarOf(p) || {}).nickname || ''));
     info.appendChild(nk);
     if (g.mode === 'eightball' && g.groups[id]) {
       const chips = document.createElement('div'); chips.className = 'chips';

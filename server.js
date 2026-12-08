@@ -17,6 +17,7 @@ const { simulate, powerToSpeed } = require('./lib/physics');
 const Rules = require('./lib/rules');
 const { AVATARS, BY_ID: AVATAR, freeAvatars } = require('./lib/avatars');
 const { clientIp, isLocalAddress, makeBudget, safeSend } = require('./lib/abuse');
+const Bot = require('./lib/bot');
 
 const LIMITS = {
   MAX_ROOMS: 500, MAX_ROOMS_PER_IP: 3, MAX_CONN_PER_IP: 20, BAD_LOOKUPS_PER_MIN: 30,
@@ -28,6 +29,7 @@ const SPEED = Math.max(1, Number(process.env.BAULK_SPEED) || 1);   // tests run 
 const T = { INTRO: 4200, SETTLE: 900, FRAME_END: 6500, LOBBY_DROP: 45000, ROOM_IDLE: 15 * 60 * 1000 };
 for (const k of ['INTRO', 'SETTLE', 'FRAME_END']) T[k] = Math.round(T[k] / SPEED);
 const MAX_PLAYERS = 8;
+const MAX_BOTS = 3;
 const COLOURS = ['#E8443A', '#2F9BFF', '#F5C518', '#3CCB7F', '#B266FF', '#FF8A3D', '#2DD4CF', '#FF5FA2'];
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const DIFFICULTY = ['easy', 'normal', 'pro'];
@@ -115,8 +117,8 @@ function createRoom(ip) {
 }
 function refreshCaptain(room) {
   const cap = playerById(room, room.captainId);
-  if (cap && cap.online) return;
-  const next = room.players.find(p => p.online) || room.players[0];
+  if (cap && cap.online && !cap.bot) return;
+  const next = room.players.find(p => p.online && !p.bot) || room.players.find(p => !p.bot);
   room.captainId = next ? next.id : null;
 }
 
@@ -124,7 +126,7 @@ function publicState(room) {
   const g = room.game;
   const s = {
     t: 'state', code: room.code, phase: room.phase, captainId: room.captainId,
-    players: room.players.map(p => ({ id: p.id, name: p.name, colour: p.colour, avatarId: p.avatarId, online: p.online, difficulty: p.difficulty })),
+    players: room.players.map(p => ({ id: p.id, name: p.name, colour: p.colour, avatarId: p.avatarId, online: p.online, difficulty: p.difficulty, bot: p.bot || null })),
     config: room.config
   };
   if (g) {
@@ -140,7 +142,7 @@ function publicState(room) {
   }
   return s;
 }
-function pushState(room) { broadcast(room, publicState(room)); }
+function pushState(room) { broadcast(room, publicState(room)); maybeBotTurn(room); }
 
 /* ----------------------------------------------------------------- game */
 function startMatch(room) {
@@ -330,8 +332,84 @@ const HANDLERS = {
     broadcast(room, { t: 'place', x, y, ok, final: !!m.final });
     if (m.final) pushState(room);
   },
-  shoot(ws, m, room, player) { handleShoot(room, player, m); }
+  shoot(ws, m, room, player) { handleShoot(room, player, m); },
+  addBot(ws, m, room, player) {
+    if (player.id !== room.captainId || room.phase !== 'lobby') return;
+    if (room.players.length >= MAX_PLAYERS) return send(ws, { t: 'nope', why: 'The table is full (8 players).' });
+    if (room.players.filter(p => p.bot).length >= MAX_BOTS) return send(ws, { t: 'nope', why: 'Three computer players is the limit.' });
+    const skill = Bot.SKILL_IDS.includes(m.skill) ? m.skill : 'pub';
+    const used = new Set(room.players.map(x => x.colour));
+    const free = freeAvatars(room.players);
+    const av = free[Math.floor(Math.random() * free.length)] || AVATARS[0];
+    room.players.push({
+      id: 'p' + (room.nextId++), key: null, name: av.nickname.slice(0, 14), colour: COLOURS.find(c => !used.has(c)) || COLOURS[0],
+      avatarId: av.id, difficulty: 'normal', online: true, ws: null, bot: skill
+    });
+    touch(room); pushState(room);
+  },
+  botSkill(ws, m, room, player) {
+    if (player.id !== room.captainId || room.phase !== 'lobby') return;
+    const b = playerById(room, m.id);
+    if (!b || !b.bot || !Bot.SKILL_IDS.includes(m.skill)) return;
+    b.bot = m.skill; pushState(room);
+  },
+  removeBot(ws, m, room, player) {
+    if (player.id !== room.captainId || room.phase !== 'lobby') return;
+    const b = playerById(room, m.id);
+    if (!b || !b.bot) return;
+    room.players = room.players.filter(p => p !== b); pushState(room);
+  }
 };
+
+/* ------------------------------------------------------------ bot turns */
+// What the bot is answering: if any of this changes (a skip, a re-rack, a new frame) the plan is stale.
+const turnKey = room => { const g = room.game; return g ? [g.frameNo, g.shotNo, Rules.shooterId(g), g.balls.length, g.breakShot, g.ballInHand].join('|') : ''; };
+function maybeBotTurn(room) {
+  const g = room.game;
+  if (!g || room.phase !== 'aim' || g.frameOver) return;
+  const bot = playerById(room, Rules.shooterId(g));
+  if (!bot || !bot.bot) return;
+  // Nobody watching or playing: the bots wait rather than play on for ever.
+  if (!room.players.some(p => p.online && !p.bot)) return;
+  const key = turnKey(room);
+  if (room.botKey === key) return;
+  room.botKey = key;
+  const live = () => rooms.has(room.code) && room.game === g && room.phase === 'aim' && turnKey(room) === key;
+  const pace = ms => Math.round(ms / SPEED);
+  later(room, pace(700 + Math.random() * 700), async () => {
+    if (!live()) return;
+    let plan;
+    try { plan = await Bot.decide(g, bot.bot); } catch (e) { console.error('bot', e); plan = null; }
+    if (!live()) return;
+    if (!plan) { const c = g.balls.find(b => b.id === 0), o = g.balls.find(b => b.id !== 0); plan = { place: null, a: Math.atan2(o.y - c.y, o.x - c.x), p: 0.5, sx: 0, sy: 0 }; }
+    let t = 0;
+    const step = (ms, fn) => { t += pace(ms); later(room, t, () => { if (live()) fn(); }); };
+    if (plan.place) {
+      const cue = g.balls.find(b => b.id === 0);
+      const from = [cue.x, cue.y];
+      for (let i = 1; i <= 6; i++) {
+        const k = i / 6, x = from[0] + (plan.place[0] - from[0]) * k, y = from[1] + (plan.place[1] - from[1]) * k;
+        step(110, () => broadcast(room, { t: 'place', x, y, ok: i === 6, final: false }));
+      }
+      step(200, () => {
+        const table = TABLES[g.tableId];
+        if (validCue(g, table, plan.place)) { cue.x = +plan.place[0].toFixed(5); cue.y = +plan.place[1].toFixed(5); }
+        broadcast(room, { t: 'place', x: cue.x, y: cue.y, ok: true, final: true });
+      });
+    }
+    // Sweep the cue round to the line, settle, then pull back and strike.
+    const a0 = room.aim && room.aim.by === bot.id ? room.aim.a : plan.a + (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.6);
+    let da = plan.a - a0; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+    const sweep = 10;
+    for (let i = 1; i <= sweep; i++) {
+      const e = 1 - Math.pow(1 - i / sweep, 3);
+      step(90, () => { room.aim = { a: a0 + da * e, p: 0, sx: plan.sx, sy: plan.sy, by: bot.id }; broadcast(room, { t: 'aim', ...room.aim }); });
+    }
+    step(500, () => {});
+    for (let i = 1; i <= 8; i++) step(70, () => { room.aim = { a: plan.a, p: plan.p * i / 8, sx: plan.sx, sy: plan.sy, by: bot.id }; broadcast(room, { t: 'aim', ...room.aim }); });
+    step(350, () => handleShoot(room, bot, { a: plan.a, p: plan.p, sx: plan.sx, sy: plan.sy }));
+  });
+}
 function skipTurn(g) {
   const n = g.order.length;
   for (let k = 1; k <= n; k++) {
@@ -433,8 +511,9 @@ function closeRoom(room) {
 const prune = setInterval(() => {
   const now = Date.now();
   for (const room of rooms.values()) {
-    const anyone = (room.tv && room.tv.readyState === 1) || room.players.some(p => p.online);
-    if ((!anyone && now - room.lastActive > T.ROOM_IDLE) || (!room.players.some(p => p.online) && now - room.lastActive > T.ROOM_IDLE * 2)) closeRoom(room);
+    const humans = room.players.some(p => p.online && !p.bot);
+    const anyone = (room.tv && room.tv.readyState === 1) || humans;
+    if ((!anyone && now - room.lastActive > T.ROOM_IDLE) || (!humans && now - room.lastActive > T.ROOM_IDLE * 2)) closeRoom(room);
   }
   badLookups.sweep(now);
 }, 60000);

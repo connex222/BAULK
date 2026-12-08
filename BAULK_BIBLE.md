@@ -93,5 +93,6 @@ The TV uses the browser's British voice for call-outs (table name, "Shaun to bre
 - **Pot Luck:** every ball scores its number. One pocket glows gold and doubles the score; it moves after every pot. Pot and you go again. Foul costs 5 points. Highest score after 8 rounds, or when the table is clear, wins.
 - **Swiss Cheese holes:** a fast ball skims straight across a drop hole; a slow one drops in.
 - **Free Play:** no rules, take turns, learn the tables. The captain can re-rack.
+- **Computer players:** the captain adds up to 3 from the phone lobby (COMPUTER PLAYERS) and can change their skill or remove them. A bot lists the pots it can see, test-plays the best ones through the real physics and rules, then shoots with a human-sized wobble. Easy pots about 1 in 3, Pub about half, Pro about 2 in 3 and plays position and safeties. Bots pause if every human leaves.
 - **Frames:** 1, best of 3 or best of 5. **Tables:** Roulette (random each frame), Grand Tour (all ten in order) or one chosen table.
 - **Aiming help** per player: Easy (long guide with ghost ball and both paths), Normal (guide to the first ball, short paths), Pro (short line only).

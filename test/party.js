@@ -48,24 +48,35 @@ function chooseShot(g) {
   return { a: best.a + (Math.random() - 0.5) * 0.02, p: best.p };
 }
 
-async function playMatch(mode, n, config) {
+async function playMatch(mode, n, config, bots) {
+  bots = bots || [];
   const tv = client(); await tv.ready; tv.send({ t: 'host' });
   await until(() => tv.code, 2000, 'room');
   const phones = [];
   for (let i = 0; i < n; i++) { const p = client(); await p.ready; p.send({ t: 'join', code: tv.code, name: 'Bot' + (i + 1) }); await until(() => p.id, 2000, 'join'); phones.push(p); }
   await until(() => phones[0].state && phones[0].state.players.length === n, 2000, 'all joined');
   const cap = phones[0];
+  for (const skill of bots) cap.send({ t: 'addBot', skill });
+  await until(() => cap.state.players.length === n + bots.length, 2000, 'bots seated');
+  assert.deepStrictEqual(cap.state.players.filter(p => p.bot).map(p => p.bot), bots, 'bots have the asked skill');
   cap.send({ t: 'config', config: { mode, ...config } });
   await sleep(30);
   cap.send({ t: 'start' });
-  let shots = 0, frames = new Set();
+  let shots = 0, botShots = 0, frames = new Set();
   while (true) {
     await until(() => cap.state && ['aim', 'matchEnd'].includes(cap.state.phase), 20000, mode + ' turn (phase ' + (cap.state && cap.state.phase) + ')');
     const s = cap.state;
     if (s.phase === 'matchEnd') break;
     const g = s.game; frames.add(g.frameNo);
     const me = phones.find(p => p.id === g.shooter);
-    assert(me, 'shooter must be a player');
+    if (!me) {
+      // A computer player's turn: it must take its shot on its own.
+      assert(cap.state.players.find(p => p.id === g.shooter).bot, 'shooter must be a player or a bot');
+      const before = g.shotNo;
+      await until(() => cap.state.game && cap.state.game.shotNo > before && cap.state.phase !== 'rolling', 20000, 'bot shot');
+      shots++; botShots++;
+      continue;
+    }
     if (g.ballInHand) {
       // Try the head spot area until the server accepts it.
       const t = BY_ID[g.tableId];
@@ -87,7 +98,8 @@ async function playMatch(mode, n, config) {
   cap.send({ t: 'rematch' }); await until(() => cap.state.phase === 'intro', 3000, 'rematch');
   cap.send({ t: 'lobby' }); await until(() => cap.state.phase === 'lobby', 3000, 'lobby');
   for (const c of [tv, ...phones]) c.ws.close();
-  console.log('party: ' + mode + ' with ' + n + ' players, ' + frames.size + ' frame(s), ' + shots + ' shots, winner ' + g.winnerIds.join(','));
+  if (bots.length) assert(botShots > 0, 'the bots played');
+  console.log('party: ' + mode + ' with ' + n + ' players' + (bots.length ? ' + bots ' + bots.join(',') : '') + ', ' + frames.size + ' frame(s), ' + shots + ' shots, winner ' + g.winnerIds.join(','));
 }
 
 (async () => {
@@ -98,6 +110,29 @@ async function playMatch(mode, n, config) {
     await playMatch('killer', 5, { table: 'tour', lives: 3 });
     await playMatch('potluck', 3, { table: 'swiss' });
     await playMatch('killer', 2, { table: 'random', frames: 3, lives: 3 });
+    await playMatch('eightball', 1, { table: 'random' }, ['pro']);
+    await playMatch('potluck', 1, { table: 'peanut' }, ['easy', 'pub']);
+    await playMatch('killer', 2, { table: 'cross', lives: 3 }, ['pub']);
+    // Bot seats: only the captain adds them, at most three, and they are never the captain.
+    {
+      const tv = client(); await tv.ready; tv.send({ t: 'host' }); await until(() => tv.code, 2000, 'room');
+      const a = client(), b = client(); await a.ready; await b.ready;
+      a.send({ t: 'join', code: tv.code, name: 'A' }); await until(() => a.id, 2000, 'a');
+      b.send({ t: 'join', code: tv.code, name: 'B' }); await until(() => b.id, 2000, 'b');
+      b.send({ t: 'addBot', skill: 'pro' }); await sleep(100);
+      assert.strictEqual(a.state.players.filter(p => p.bot).length, 0, 'only the captain adds bots');
+      for (let i = 0; i < 5; i++) a.send({ t: 'addBot', skill: 'weird' });
+      await until(() => a.state.players.filter(p => p.bot).length === 3, 2000, 'three bots');
+      await sleep(100);
+      assert.strictEqual(a.state.players.filter(p => p.bot).length, 3, 'never more than three bots');
+      assert(a.state.players.filter(p => p.bot).every(p => p.bot === 'pub'), 'unknown skill falls back to pub');
+      const bot = a.state.players.find(p => p.bot);
+      a.send({ t: 'botSkill', id: bot.id, skill: 'easy' }); a.send({ t: 'removeBot', id: a.state.players.filter(p => p.bot)[1].id });
+      await until(() => a.state.players.filter(p => p.bot).length === 2 && a.state.players.find(p => p.id === bot.id).bot === 'easy', 2000, 'bot edit');
+      a.send({ t: 'leave' }); await until(() => b.state.captainId === b.id, 2000, 'captain passes to a human, not a bot');
+      for (const c of [tv, a, b]) c.ws.close();
+      console.log('party: bot seats OK');
+    }
     // Security: someone who is not the shooter cannot shoot; bad input is ignored.
     const tv = client(); await tv.ready; tv.send({ t: 'host' }); await until(() => tv.code, 2000, 'room');
     const a = client(), b = client(); await a.ready; await b.ready;

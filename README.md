@@ -7,6 +7,7 @@ TV + phone party pool on **ten crazy tables**. The TV is the table. Each player'
 - **Real-looking balls:** each ball is drawn as a lit 3D sphere. The numbers and stripes turn as it rolls.
 - **Real sounds:** ball clicks, cushion thuds, pocket drops and rolling cloth are modelled from the physics. Creative Claw recordings drop in later with no code changes (see `BAULK_BIBLE.md`).
 - **Modes:** 8-Ball (teams for 3+ players), Killer, Pot Luck (golden ×2 pocket), Free Play. 1 to 8 players, 1 / best of 3 / best of 5 frames.
+- **Play the computer:** on your own (or short of players), the captain adds up to 3 computer players from the phone lobby: **Easy**, **Pub** or **Pro**. They take their shots on the TV with the same real physics.
 - **Tables per frame:** Roulette (random, with a spinning reel on the TV), Grand Tour (all ten in turn) or one chosen table.
 - **Aiming help per player:** Easy, Normal or Pro.
 

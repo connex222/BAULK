@@ -42,6 +42,18 @@ button:disabled { opacity: .4; }
 .tables { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .tables button { padding: 6px 4px; font-size: 15px; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .tables canvas { width: 84px; height: 56px; }
+.bots { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.bot { display: flex; align-items: center; gap: 10px; background: var(--card); border: 2px solid var(--c); border-radius: 14px; padding: 8px; }
+.bot img { width: 58px; height: 78px; object-fit: cover; object-position: top; border-radius: 8px; background: #222; flex: none; }
+.bot .col2 { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.bot .nm { font-size: 21px; line-height: 1.05; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bot .nm small { display: block; font-size: 14px; color: #bfb39a; letter-spacing: 1px; }
+.bot .lv { display: flex; gap: 6px; }
+.bot .lv button { flex: 1; }
+.bot .lv button, .bot .x { min-height: 44px; padding: 4px 10px; font-size: 18px; }
+.bot .x { color: #ff9b8a; }
+#addBotRow button { font-size: 18px; }
+.solo { font-size: 17px; color: #d8ccb0; margin-bottom: 8px; }
 .note { background: var(--card); border-radius: 14px; padding: 14px; font-size: 21px; color: #e8dcc0; text-align: center; margin-top: 16px; }
 
 /* Game */
@@ -114,6 +126,10 @@ button:disabled { opacity: .4; }
       <label>GAME</label>
       <div class="row" id="modeRow"></div>
       <div class="sub" id="modeBlurb" style="text-align:left;margin-top:6px"></div>
+      <label>COMPUTER PLAYERS</label>
+      <div class="solo" id="soloTip">On your own? Add the computer to play against.</div>
+      <div class="bots" id="botList"></div>
+      <div class="row" id="addBotRow"><button data-b="easy">+ Easy</button><button data-b="pub">+ Pub</button><button data-b="pro">+ Pro</button></div>
       <label>TABLE</label>
       <div class="row" style="margin-bottom:8px"><button data-t="random">Roulette</button><button data-t="tour">Grand tour</button></div>
       <div class="tables" id="tableGrid"></div>
@@ -222,9 +238,34 @@ function renderLobby() {
   for (const b of $('framesRow').children) b.classList.toggle('sel', +b.dataset.f === c.frames);
   for (const b of $('livesRow').children) b.classList.toggle('sel', +b.dataset.l === c.lives);
   $('livesBox').hidden = c.mode !== 'killer';
+  renderBots();
   const min = catalog.modes[c.mode].min;
   $('startBtn').disabled = state.players.filter(p => p.online).length < min;
-  $('startErr').textContent = $('startBtn').disabled ? catalog.modes[c.mode].name + ' needs ' + min + ' players.' : '';
+  $('startErr').textContent = $('startBtn').disabled ? catalog.modes[c.mode].name + ' needs ' + min + ' players. Add a computer player above.' : '';
+}
+const SKILL_NAME = { easy: 'Easy', pub: 'Pub', pro: 'Pro' };
+function renderBots() {
+  const bots = state.players.filter(p => p.bot), list = $('botList');
+  $('soloTip').hidden = state.players.filter(p => !p.bot).length > 1 || bots.length > 0;
+  $('addBotRow').hidden = bots.length >= 3 || state.players.length >= 8;
+  const sig = JSON.stringify(bots.map(b => [b.id, b.bot, b.avatarId, b.colour]));
+  if (list.dataset.sig === sig) return;
+  list.dataset.sig = sig; list.textContent = '';
+  for (const b of bots) {
+    const row = document.createElement('div'); row.className = 'bot'; row.style.setProperty('--c', b.colour);
+    const img = document.createElement('img'); img.alt = ''; const av = avById[b.avatarId]; if (av) BaulkAvatars.fill(img, av);
+    const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = b.name;
+    const sm = document.createElement('small'); sm.textContent = 'COMPUTER · ' + SKILL_NAME[b.bot].toUpperCase(); nm.appendChild(sm);
+    const lv = document.createElement('div'); lv.className = 'lv';
+    for (const k of ['easy', 'pub', 'pro']) {
+      const btn = document.createElement('button'); btn.textContent = SKILL_NAME[k]; btn.classList.toggle('sel', b.bot === k);
+      btn.onclick = () => send({ t: 'botSkill', id: b.id, skill: k }); lv.appendChild(btn);
+    }
+    const x = document.createElement('button'); x.className = 'x'; x.textContent = '✕'; x.setAttribute('aria-label', 'Remove ' + b.name);
+    x.onclick = () => send({ t: 'removeBot', id: b.id });
+    const col = document.createElement('div'); col.className = 'col2'; col.append(nm, lv);
+    row.append(img, col, x); list.appendChild(row);
+  }
 }
 function buildLobbyControls() {
   const mr = $('modeRow');
@@ -249,6 +290,7 @@ function buildLobbyControls() {
   };
   $('avPrev').onclick = () => cycle(-1); $('avNext').onclick = () => cycle(1);
   $('startBtn').onclick = () => send({ t: 'start' });
+  for (const b of $('addBotRow').children) b.onclick = () => send({ t: 'addBot', skill: b.dataset.b });
   $('leaveBtn').onclick = () => { send({ t: 'leave' }); seat = null; store.set('seat', null); show('join'); };
 }
 function thumb(cv, t) {
@@ -505,7 +547,7 @@ function renderGame() {
   const mine = g.shooter === myId;
   const t = BT.BY_ID[g.tableId];
   if (state.phase === 'intro') { $('barWho').textContent = t.name; $('barWhat').textContent = t.pocketCount + ' pockets · ' + sh.name + ' breaks'; }
-  else { $('barWho').textContent = mine ? 'Your shot' : sh.name + (state.phase === 'rolling' ? '' : ' is shooting'); $('barWhat').textContent = g.target + modeLine(g); }
+  else { $('barWho').textContent = mine ? 'Your shot' : sh.name + (state.phase === 'rolling' ? '' : sh.bot ? ' is lining one up' : ' is shooting'); $('barWhat').textContent = g.target + modeLine(g); }
   const active = myTurn();
   $('controls').classList.toggle('off', !active);
   $('watch').classList.toggle('show', !active);
