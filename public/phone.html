@@ -61,6 +61,9 @@ button:disabled { opacity: .4; }
 #bar img { width: 40px; height: 52px; object-fit: cover; object-position: top; border-radius: 8px; border: 2px solid var(--c); }
 #bar .t1 { font-size: 22px; line-height: 1.05; }
 #bar .t2 { font-size: 17px; color: var(--brass); }
+#bar > div { flex: 1; min-width: 0; }
+#pclock { font-size: 26px; font-weight: 700; color: #fff; background: #b3261e; border-radius: 10px; padding: 2px 10px; display: none; font-variant-numeric: tabular-nums; }
+#pclock.show { display: inline-block; }
 #menuBtn { margin-left: auto; min-height: 44px; padding: 4px 14px; font-size: 22px; }
 #tableWrap { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
 #mini { touch-action: none; display: block; }
@@ -145,7 +148,7 @@ button:disabled { opacity: .4; }
 </section>
 
 <section class="screen" id="game">
-  <div id="bar"><img id="barImg" alt=""><div><div class="t1" id="barWho"></div><div class="t2" id="barWhat"></div></div><button id="menuBtn" aria-label="Menu">☰</button></div>
+  <div id="bar"><img id="barImg" alt=""><div><div class="t1" id="barWho"></div><div class="t2" id="barWhat"></div></div><span id="pclock"></span><button id="menuBtn" aria-label="Menu">☰</button></div>
   <div id="tableWrap"><canvas id="mini"></canvas><div id="hint"></div></div>
   <div id="watch">Watch the TV</div>
   <div id="controls" class="off">
@@ -239,9 +242,9 @@ function renderLobby() {
   for (const b of $('livesRow').children) b.classList.toggle('sel', +b.dataset.l === c.lives);
   $('livesBox').hidden = c.mode !== 'killer';
   renderBots();
-  const min = catalog.modes[c.mode].min;
-  $('startBtn').disabled = state.players.filter(p => p.online).length < min;
-  $('startErr').textContent = $('startBtn').disabled ? catalog.modes[c.mode].name + ' needs ' + min + ' players. Add a computer player above.' : '';
+  const md = catalog.modes[c.mode], n = state.players.filter(p => p.online).length;
+  $('startBtn').disabled = n < md.min || n > md.max;
+  $('startErr').textContent = n < md.min ? md.name + ' needs ' + md.min + ' players. Add a computer player above.' : n > md.max ? md.name + ' is for up to ' + md.max + ' players.' : '';
 }
 const SKILL_NAME = { easy: 'Easy', pub: 'Pub', pro: 'Pro' };
 function renderBots() {
@@ -577,8 +580,17 @@ function modeLine(g) {
   if (g.mode === 'killer') return ' · ' + (g.lives[myId] > 0 ? g.lives[myId] + ' lives' : 'you are out');
   if (g.mode === 'potluck') return ' · You: ' + (g.scores[myId] || 0) + ' pts';
   if (g.mode === 'eightball' && g.groups[myId]) return ' · You: ' + g.groups[myId];
+  if (g.mode === 'trickshot' || g.mode === 'speed') return ' · You: ' + (g.scores[myId] || 0) + (g.mode === 'speed' ? ' balls' : ' pts');
+  if (g.mode === 'cutthroat' && g.owned && g.owned[myId]) { const o = g.owned[myId]; return g.out[myId] ? ' · you are out' : ' · Yours: ' + o[0] + '–' + o[o.length - 1]; }
   return '';
 }
+/* Speed Pool clock, counted down locally from the time left in each state. */
+const pclock = { until: 0, on: false };
+setInterval(() => {
+  const el = $('pclock'); el.classList.toggle('show', pclock.on); if (!pclock.on) return;
+  const sec = Math.ceil(Math.max(0, pclock.until - performance.now()) / 1000);
+  el.textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+}, 250);
 function renderEnd() {
   show('end');
   const g = state.game, sum = g.lastShot || {};
@@ -594,6 +606,8 @@ function renderEnd() {
 
 /* -------------------------------------------------------------- state */
 function applyState(s) {
+  pclock.on = !!(s.game && s.phase !== 'lobby' && s.game.mode === 'speed' && s.game.clockLeft != null && !s.game.frameOver);
+  if (pclock.on) pclock.until = performance.now() + s.game.clockLeft;
   const prevPhase = state && state.phase;
   state = s;
   if (!s.players.some(p => p.id === myId)) { show('join'); return; }

@@ -53,6 +53,11 @@ body.pointer { cursor: default; }
 #banner .what { font-size: 26px; color: var(--brass); letter-spacing: 1px; white-space: nowrap; }
 #banner .bih { font-size: 22px; background: #2a6fd6; color: #fff; border-radius: 10px; padding: 4px 12px; display: none; }
 #banner .bih.show { display: inline-block; }
+#banner .what { overflow: hidden; text-overflow: ellipsis; max-width: 860px; }
+#clock { font-size: 54px; font-weight: 700; color: #fff; background: #b3261e; border-radius: 14px; padding: 2px 18px; min-width: 120px; text-align: center; display: none; font-variant-numeric: tabular-nums; }
+#clock.show { display: inline-block; }
+#clock.low { animation: clockPulse .5s infinite alternate; }
+@keyframes clockPulse { to { background: #ff4a3a; transform: scale(1.06); } }
 #powerWrap { margin-left: auto; display: flex; align-items: center; gap: 16px; }
 #power { width: 300px; height: 22px; border-radius: 11px; background: #1b1510; border: 1px solid #5a4a30; overflow: hidden; }
 #power i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #3ccb7f, #f5c518 60%, #e8443a); }
@@ -145,6 +150,7 @@ body.pointer { cursor: default; }
     <img id="bannerImg" alt="">
     <div><div class="who" id="bannerWho"></div><div class="what" id="bannerWhat"></div></div>
     <span class="bih" id="bih">BALL IN HAND</span>
+    <span id="clock">1:00</span>
     <div id="powerWrap"><div id="power"><i id="powerBar"></i></div><div id="spinBall"><i id="spinDot"></i></div></div>
   </div>
   <div id="callout"></div>
@@ -605,6 +611,14 @@ function drawEffects(now) {
     sx.fillStyle = '#ffd54a'; sx.font = 'bold ' + Math.round(28 * uiScale * DPR) + 'px Oswald'; sx.textAlign = 'center';
     sx.fillText('×2', x, y - r - 6 * DPR);
   }
+  // Show which ball matters: the trick's target, or the lowest ball in 9-Ball.
+  const want = g && state.phase === 'aim' ? (g.mode === 'trickshot' && g.trick ? g.trick.target : g.mode === 'nineball' && !g.breakShot ? Math.min(...g.balls.filter(b => b.id).map(b => b.id)) : null) : null;
+  const wb = want != null && balls.get(want);
+  if (wb && wb.show) {
+    const [x, y] = P(wb.x, wb.y), pulse = 0.5 + 0.5 * Math.sin(now / 200);
+    sx.strokeStyle = 'rgba(255,213,74,' + (0.5 + 0.5 * pulse) + ')'; sx.lineWidth = 3 * DPR;
+    sx.beginPath(); sx.arc(x, y, R * view.s * (1.5 + pulse * 0.25), 0, Math.PI * 2); sx.stroke();
+  }
   for (let i = flashes.length - 1; i >= 0; i--) {
     const f = flashes[i], k = (now - f.t0) / 700;
     if (k > 1) { flashes.splice(i, 1); continue; }
@@ -628,6 +642,7 @@ function drawEffects(now) {
 /* ----------------------------------------------------------- the loop */
 function frame(now) {
   requestAnimationFrame(frame);
+  tickClock(now);
   if (!view.table) setTable((state && state.game && state.game.tableId) || showcase.id(), !(state && state.game));
   stepAnim(now);
   sx.drawImage(view.bg, 0, 0);
@@ -728,6 +743,7 @@ function renderLobby() {
   $('lobbyCfg').appendChild(n);
 }
 
+const SCORED = { potluck: 'POINTS', trickshot: 'POINTS', speed: 'BALLS' };
 function renderPanel() {
   const s = state, g = s.game;
   $('panel').hidden = false; $('codeTag').hidden = false; $('codeSmall').textContent = s.code;
@@ -746,27 +762,28 @@ function renderPanel() {
     const nk = document.createElement('div'); nk.className = 'nick';
     nk.textContent = (g.teams ? 'Team ' + (g.teams.A.includes(id) ? 'A' : 'B') + ' · ' : '') + (p.bot ? 'Computer · ' + BOT_LABEL[p.bot] : ((avatarOf(p) || {}).nickname || ''));
     info.appendChild(nk);
-    if (g.mode === 'eightball' && g.groups[id]) {
+    if ((g.mode === 'eightball' && g.groups[id]) || (g.mode === 'cutthroat' && g.owned)) {
       const chips = document.createElement('div'); chips.className = 'chips';
-      const ids = g.groups[id] === 'solids' ? [1, 2, 3, 4, 5, 6, 7] : [9, 10, 11, 12, 13, 14, 15];
+      const ids = g.mode === 'cutthroat' ? g.owned[id] : g.groups[id] === 'solids' ? [1, 2, 3, 4, 5, 6, 7] : [9, 10, 11, 12, 13, 14, 15];
       for (const b of ids) { const c = document.createElement('i'); c.className = 'chip' + (b > 8 ? ' st' : '') + (onTable.has(b) ? '' : ' gone'); c.style.background = BaulkBalls.css(b); chips.appendChild(c); }
       info.appendChild(chips);
     }
     if (g.mode === 'killer') { const h = document.createElement('div'); h.className = 'hearts'; h.textContent = g.out[id] ? 'OUT' : '●'.repeat(Math.max(0, g.lives[id])); info.appendChild(h); }
     d.appendChild(info);
     const st = document.createElement('div'); st.className = 'stat';
-    if (g.mode === 'potluck') st.innerHTML = '<span></span><small>POINTS</small>', st.querySelector('span').textContent = g.scores[id];
+    if (SCORED[g.mode]) st.innerHTML = '<span></span><small>' + SCORED[g.mode] + '</small>', st.querySelector('span').textContent = g.scores[id];
+    else if (g.mode === 'cutthroat' && g.out[id]) st.innerHTML = '<span>OUT</span>';
     else if (g.frames > 1) st.innerHTML = '<span></span><small>FRAMES</small>', st.querySelector('span').textContent = g.frameWins[id] || 0;
     d.appendChild(st);
     if (!p.online) { const o = document.createElement('span'); o.className = 'off'; o.textContent = 'offline'; d.appendChild(o); }
     box.appendChild(d);
   }
-  drawTray(onTable);
+  drawTray(onTable, g.mode === 'trickshot' ? 0 : g.mode === 'nineball' ? 9 : 15);
 }
-function drawTray(onTable) {
+function drawTray(onTable, top) {
   const cv = $('trayCanvas'), x = cv.getContext('2d');
   x.clearRect(0, 0, cv.width, cv.height);
-  const ids = []; for (let i = 1; i <= 15; i++) if (!onTable.has(i)) ids.push(i);
+  const ids = []; for (let i = 1; i <= top; i++) if (!onTable.has(i)) ids.push(i);
   ids.forEach((id, k) => {
     const sp = new BaulkBalls.Ball(id, () => 0.5);
     const c = sp.render(22, [0.3, 0.5, 1], [40, 40, 40], 0);
@@ -785,6 +802,24 @@ function renderBanner() {
   $('bannerWhat').textContent = g.target + (g.breakShot ? '' : '');
   $('bih').classList.toggle('show', !!g.ballInHand && s.phase === 'aim');
   $('bih').textContent = g.ballInHand === 'baulk' ? 'WHITE BEHIND THE LINE' : 'BALL IN HAND';
+}
+/* Speed Pool clock: the server sends the time left with each state; count down locally between. */
+const clock = { until: 0, on: false, lastSec: -1 };
+function setClock(g) {
+  clock.on = g && g.mode === 'speed' && g.clockLeft != null && !g.frameOver;
+  if (clock.on) clock.until = performance.now() + g.clockLeft;
+}
+function tickClock(now) {
+  const el = $('clock');
+  el.classList.toggle('show', clock.on);
+  if (!clock.on) return;
+  const left = Math.max(0, clock.until - now), sec = Math.ceil(left / 1000);
+  if (sec !== clock.lastSec) {
+    clock.lastSec = sec;
+    el.textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+    el.classList.toggle('low', sec <= 10);
+    if (sec <= 5 && sec > 0) SND.ball(1.4, 0);
+  }
 }
 
 /* ----------------------------------------------------------- call-outs */
@@ -848,8 +883,8 @@ function renderEnd() {
   $('endTitle').textContent = g.over ? (ids.length > 1 ? 'IT\'S A DRAW!' : 'CHAMPION') : 'FRAME ' + g.frameNo + ' TO';
   const w = $('endWinners'); w.innerHTML = '';
   for (const id of ids) { const p = s.players.find(x => x.id === id) || { name: '?' }; const f = document.createElement('figure'); f.appendChild(imgFor(p, true)); const c = document.createElement('figcaption'); c.textContent = p.name; f.appendChild(c); w.appendChild(f); }
-  const parts = g.order.map(id => nameOf(id) + ' ' + (g.mode === 'potluck' && !g.over ? g.scores[id] + ' pts' : (g.frameWins[id] || 0)));
-  $('endScore').textContent = g.frames > 1 || g.mode === 'potluck' ? parts.join('  ·  ') : '';
+  const parts = g.order.map(id => nameOf(id) + ' ' + (SCORED[g.mode] && !g.over ? g.scores[id] + (g.mode === 'speed' ? ' balls' : ' pts') : (g.frameWins[id] || 0)));
+  $('endScore').textContent = g.frames > 1 || SCORED[g.mode] ? parts.join('  ·  ') : '';
   $('endNote').textContent = g.over ? 'Captain: Rematch or Back to lobby on your phone' : 'Next frame coming up…';
   SND.win();
   if (!g.over) sayLines(ids.length === 1 ? voKey('frame_', ids[0]) : null);
@@ -864,6 +899,7 @@ function applyState(s) {
   const prev = state;
   state = s;
   const g = s.game;
+  if (!g || s.phase === 'lobby') setClock(null);
   if (!g || s.phase === 'lobby') {
     $('intro').classList.remove('show'); $('endScreen').classList.remove('show');
     renderLobby();
@@ -881,6 +917,7 @@ function applyState(s) {
   syncBalls(g.balls, true);
   renderPanel();
   renderBanner();
+  setClock(g);
   if (s.phase === 'intro' && lastPhase !== 'intro') { callQueue.length = 0; runIntro(); }
   if (s.phase !== 'intro') $('intro').classList.remove('show');
   if (g.lastShot && g.lastShot.shotNo > shownShot && s.phase !== 'intro') { shownShot = g.lastShot.shotNo; queueCallouts(g.lastShot); }

@@ -116,6 +116,11 @@ async function playMatch(mode, n, config, bots) {
     await playMatch('potluck', 1, { table: 'peanut' }, ['easy', 'pub']);
     await playMatch('killer', 2, { table: 'cross', lives: 3 }, ['pub']);
     assert(totalBotShots > 0, 'the bots played');
+    await playMatch('nineball', 2, { table: 'bumper' });
+    await playMatch('cutthroat', 3, { table: 'random' });
+    await playMatch('trickshot', 1, { table: 'random' }, ['pro']);
+    await playMatch('speed', 2, { table: 'heart' });
+    await playMatch('nineball', 1, { table: 'racetrack' }, ['pub']);
     // Bot seats: only the captain adds them, at most three, and they are never the captain.
     {
       const tv = client(); await tv.ready; tv.send({ t: 'host' }); await until(() => tv.code, 2000, 'room');

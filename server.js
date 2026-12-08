@@ -137,19 +137,40 @@ function publicState(room) {
       shooter, ballInHand: g.ballInHand, breakShot: g.breakShot, golden: g.golden, shotNo: g.shotNo,
       order: g.order, teams: g.teams, frameWins: g.frameWins, lives: g.lives, scores: g.scores, out: g.out,
       groups: Object.fromEntries(g.order.map(id => [id, groupFor(id)])),
-      target: Rules.target(g), lastShot: g.lastShot, over: g.over, winnerIds: g.winnerIds, frameOver: g.frameOver
+      target: Rules.target(g), lastShot: g.lastShot, over: g.over, winnerIds: g.winnerIds, frameOver: g.frameOver,
+      owned: g.owned, visited: g.visited,
+      trick: g.trick && { no: g.trick.no, of: Rules.TRICKS_PER_FRAME, tries: g.trick.tries, text: g.trick.text, kind: g.trick.kind, target: g.trick.target },
+      clockLeft: g.mode === 'speed' && room.clock && room.clock.key === speedKey(g) ? Math.max(0, room.clock.until - Date.now()) : null
     };
   }
   return s;
 }
-function pushState(room) { broadcast(room, publicState(room)); maybeBotTurn(room); }
+function pushState(room) { speedClock(room); broadcast(room, publicState(room)); maybeBotTurn(room); }
+
+/* Speed Pool: a minute per visit, started when the visit's first aim begins. */
+const speedKey = g => g.frameNo + ':' + g.visitNo;
+function speedClock(room) {
+  const g = room.game;
+  if (!g || g.mode !== 'speed' || g.frameOver || room.phase !== 'aim') return;
+  const key = speedKey(g);
+  if (room.clock && room.clock.key === key) return;
+  const ms = Math.round(Rules.SPEED_VISIT_MS / SPEED);
+  room.clock = { key, until: Date.now() + ms };
+  later(room, ms, () => {
+    if (room.game !== g || speedKey(g) !== key || g.frameOver) return;
+    if (room.phase === 'rolling') { g.timeUp = true; return; }      // the shot in progress still counts
+    if (room.phase !== 'aim') return;
+    const sum = Rules.endVisit(g, null);
+    afterShot(room, g, sum);
+  });
+}
 
 /* ----------------------------------------------------------------- game */
 function startMatch(room) {
   const online = room.players.filter(p => p.online);
   room.players = online;
   const mode = Rules.MODES[room.config.mode];
-  if (online.length < mode.min) return false;
+  if (online.length < mode.min || online.length > mode.max) return false;
   clearTimers(room);
   room.game = Rules.newGame(room.config, online);
   beginFrame(room);
@@ -157,7 +178,7 @@ function startMatch(room) {
 }
 function beginFrame(room) {
   Rules.startFrame(room.game);
-  room.phase = 'intro'; room.aim = null; room.shot = null;
+  room.phase = 'intro'; room.aim = null; room.shot = null; room.clock = null;
   pushState(room);
   later(room, T.INTRO, () => { room.phase = 'aim'; pushState(room); });
 }
@@ -192,15 +213,19 @@ function runShot(room, player, g, table, a, p, sx, sy) {
   broadcast(room, { t: 'shot', ...room.shot });
   later(room, Math.round(res.duration * 1000 / SPEED) + T.SETTLE, () => {
     const sum = Rules.applyShot(g, res);
-    if (sum.frameOver) {
-      room.phase = g.over ? 'matchEnd' : 'frameEnd';
-      pushState(room);
-      if (!g.over) later(room, T.FRAME_END, () => beginFrame(room));
-    } else {
-      room.phase = 'aim';
-      pushState(room);
-    }
+    Rules.prepare(g);
+    afterShot(room, g, sum);
   });
+}
+function afterShot(room, g, sum) {
+  if (sum.frameOver) {
+    room.phase = g.over ? 'matchEnd' : 'frameEnd';
+    pushState(room);
+    if (!g.over) later(room, T.FRAME_END, () => beginFrame(room));
+  } else {
+    room.phase = 'aim';
+    pushState(room);
+  }
 }
 function validCue(g, table, p) {
   if (!canPlace(table, p, g.balls, 0)) return false;
@@ -294,7 +319,7 @@ const HANDLERS = {
   },
   start(ws, m, room, player) {
     if (player.id !== room.captainId || room.phase !== 'lobby') return;
-    if (!startMatch(room)) send(ws, { t: 'nope', why: 'Need at least ' + Rules.MODES[room.config.mode].min + ' players for ' + Rules.MODES[room.config.mode].name + '.' });
+    if (!startMatch(room)) { const md = Rules.MODES[room.config.mode]; send(ws, { t: 'nope', why: md.name + ' is for ' + md.min + (md.max < 8 ? ' to ' + md.max : ' or more') + ' players.' }); }
   },
   rematch(ws, m, room, player) {
     if (player.id !== room.captainId || room.phase !== 'matchEnd') return;

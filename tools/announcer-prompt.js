@@ -50,3 +50,39 @@ DELIVERABLE
 `;
 fs.writeFileSync(path.join(__dirname, '..', 'ANNOUNCER_PROMPT.txt'), out);
 console.log('ANNOUNCER_PROMPT.txt:', LINES.length, 'lines');
+
+// Lines added since the last recording session, as a short top-up prompt in the same voice.
+const voDir = path.join(__dirname, '..', 'public', 'assets', 'vo');
+const missing = fs.existsSync(voDir) ? LINES.filter(l => !fs.existsSync(path.join(voDir, 'vo_' + l.key + '.mp3'))) : [];
+const extraFile = path.join(__dirname, '..', 'ANNOUNCER_PROMPT_NEW_LINES.txt');
+if (missing.length) {
+  let x = `BAULK - ANNOUNCER TOP-UP: ${missing.length} NEW LINES (paste into ChatGPT with Creative Claw)
+=====================================================================================
+
+I already have the BAULK announcer recorded. I need ${missing.length} more lines in EXACTLY the same voice.
+
+SAME VOICE AS BEFORE
+- If you still have the voice and settings from the first BAULK session, use them unchanged.
+- If not, I will attach one of the original files (vo_table_round.mp3). Use Creative Claw's voice
+  cloning on that file and record everything below with the cloned voice. It is our own
+  game's announcer voice, made earlier with Creative Claw.
+- A warm, cheeky Northern English pub compere, about 45. Original voice: not any real person.
+
+TECHNICAL (same as before)
+- MP3, mono, 44.1 kHz, 128 kbps. Peak about -1 dB, same loudness as the originals.
+- Trim silence: at most 0.05 s before the first word, 0.2 s after the last.
+- No music, effects, crowd, reverb or echo. Say the text exactly as written.
+- File names EXACTLY as listed (lowercase, underscores, .mp3).
+
+DELIVERY
+`;
+  for (const g of new Set(missing.map(l => l.group))) x += `- ${g}: ${DELIVERY[g] || 'Natural and lively.'}\n`;
+  x += `\nTHE LINES (file name  ->  what to say)\n`;
+  for (const g of new Set(missing.map(l => l.group))) {
+    x += `\n--- ${g} ---\n`;
+    for (const l of missing.filter(m => m.group === g)) x += `vo_${l.key}.mp3  ->  ${l.text}\n`;
+  }
+  x += `\nDELIVERABLE\n- One zip called baulk_vo_new.zip with a folder called vo holding all ${missing.length} MP3 files.\n- Check: ${missing.length} files, names exactly as listed, same voice as the originals.\n`;
+  fs.writeFileSync(extraFile, x);
+  console.log('ANNOUNCER_PROMPT_NEW_LINES.txt:', missing.length, 'lines');
+} else if (fs.existsSync(extraFile)) fs.unlinkSync(extraFile);

@@ -1,7 +1,7 @@
 BAULK - ANNOUNCER VOICE PROMPT (paste all of this into ChatGPT with Creative Claw)
 =====================================================================================
 
-Use Creative Claw's voiceover / text-to-speech tool to record 92 short voice lines for a pub pool party game called BAULK, then give me ONE zip file.
+Use Creative Claw's voiceover / text-to-speech tool to record 99 short voice lines for a pub pool party game called BAULK, then give me ONE zip file.
 
 THE VOICE (use the SAME voice and settings for every single line)
 - A warm, cheeky Northern English pub compere, aged about 45. Friendly, a bit of a showman, quick wit.
@@ -28,7 +28,7 @@ DELIVERY
 
 THE LINES (file name  ->  what to say)
 
---- Call-outs (22) ---
+--- Call-outs (29) ---
 vo_double.mp3  ->  Double!
 vo_treble.mp3  ->  Treble!
 vo_what_a_shot.mp3  ->  What a shot!
@@ -51,6 +51,13 @@ vo_golden_pocket.mp3  ->  Golden pocket! Double points!
 vo_table_cleared.mp3  ->  Table cleared!
 vo_rerack.mp3  ->  Re-rack!
 vo_time.mp3  ->  Time! That's the last round.
+vo_nine_back.mp3  ->  Nine goes back on the spot.
+vo_knocked_out.mp3  ->  Knocked out!
+vo_nailed_it.mp3  ->  Nailed it!
+vo_out_of_tries.mp3  ->  Out of tries. Unlucky.
+vo_next_trick.mp3  ->  Next trick!
+vo_tricks_done.mp3  ->  That's all the tricks!
+vo_times_up.mp3  ->  Time's up!
 
 --- Table names (frame intro) (20) ---
 vo_table_local.mp3  ->  Tonight's table... The Local!
@@ -133,6 +140,6 @@ vo_team_wins.mp3  ->  And the winning team takes it!
 vo_draw.mp3  ->  It's a draw! Honours even.
 
 DELIVERABLE
-- One zip file called baulk_vo.zip containing a folder called vo with all 92 MP3 files inside.
-- Before you send it, check: 92 files, every name matches the list exactly, same voice throughout.
-- If you cannot do all 92 in one go, do them in batches by section and keep the same voice and settings.
+- One zip file called baulk_vo.zip containing a folder called vo with all 99 MP3 files inside.
+- Before you send it, check: 99 files, every name matches the list exactly, same voice throughout.
+- If you cannot do all 99 in one go, do them in batches by section and keep the same voice and settings.

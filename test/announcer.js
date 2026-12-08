@@ -12,10 +12,10 @@ for (const t of TABLES) assert(keys.includes('table_' + t.id), 'table line ' + t
 for (const a of AVATARS) for (const p of ['break_', 'play_', 'frame_', 'wins_']) assert(keys.includes(p + a.id), p + a.id);
 
 // Every call-out the rules can show maps to a recorded line, apart from the deliberately quiet ones.
-const QUIET = new Set(['SAFE', 'NO POT']);
+const QUIET = new Set(['SAFE', 'NO POT', 'MISSED']);
 const texts = ['ON SOLIDS', 'ON STRIPES', 'KILLED!', 'FOUL: LIFE LOST', 'LIFE LOST'];
 const src = fs.readFileSync(path.join(__dirname, '..', 'lib', 'rules.js'), 'utf8');
-for (const m of src.matchAll(/text: '([^']{3,})'/g)) texts.push(m[1]);
+for (const m of src.matchAll(/text: '([^']{3,})'|text: "([^"]{3,})"/g)) texts.push(m[1] || m[2]);
 for (const t of texts) {
   if (QUIET.has(t) || t === 'ON ') continue;
   const k = forCallout(t);

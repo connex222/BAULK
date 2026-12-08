@@ -6,9 +6,9 @@
 
 ## 1. The game in one paragraph
 
-BAULK (rhymes with "fork": the line you break from) is a TV + phone party pool game. The TV is the table, seen from directly above under warm pool-hall lamps. Each player's phone is their cue: touch to aim, set spin on the cue-ball dial, then pull down and let go to shoot. There are **ten differently shaped tables** with **3 to 10 pockets**. The server plays every shot with real physics (sliding, rolling, follow, screw-back, side spin off the cushions, rattling jaws), and the TV replays it with ray-traced 3D balls and modelled sounds. Four modes: 8-Ball (teams when there are more than two players), Killer, Pot Luck and Free Play. 1 to 8 players.
+BAULK (rhymes with "fork": the line you break from) is a TV + phone party pool game. The TV is the table, seen from directly above under warm pool-hall lamps. Each player's phone is their cue: touch to aim, set spin on the cue-ball dial, then pull down and let go to shoot. There are **twenty differently shaped tables** with **1 to 10 pockets**, some with islands and pinball bumpers in the middle. The server plays every shot with real physics (sliding, rolling, follow, screw-back, side spin off the cushions, rattling jaws), and the TV replays it with ray-traced 3D balls and modelled sounds. Eight modes: 8-Ball (teams when there are more than two players), Killer, Pot Luck, 9-Ball, Cut-Throat, Trick Shots, Speed Pool and Free Play. 1 to 8 players.
 
-## 2. The ten tables
+## 2. The twenty tables
 
 | # | Table | Shape | Pockets | Cloth | Personality |
 |---|---|---|---|---|---|
@@ -22,6 +22,18 @@ BAULK (rhymes with "fork": the line you break from) is a TV + phone party pool g
 | 8 | The Diamond | Rhombus | 4 | Charcoal | Tight pockets, wild angles |
 | 9 | Bow Tie | Pinched hexagon | 6 | Red | Pockets at each pinch |
 | 10 | Swiss Cheese | Rectangle + 4 drop holes | 10 | Mustard | Holes in the middle of the cloth |
+| 11 | Five Star | Five-point star | 5 | Terracotta | A pocket on every point |
+| 12 | Stop Sign | Octagon | 8 | Red | Nowhere is safe |
+| 13 | Racetrack | Stadium + centre barrier | 8 | Grass green | Go the long way round |
+| 14 | Bumper Bar | Rectangle + 4 pinball bumpers | 6 | Royal blue | Bumpers kick the ball back faster |
+| 15 | The Doughnut | Circle + round island | 6 | Pink | The hole is not a pocket |
+| 16 | Sweetheart | Heart | 6 (2 are drop holes) | Raspberry | All curves |
+| 17 | Zig-Zag | Two offset rectangles | 6 | Petrol | Corners in odd places |
+| 18 | The Big One | Long rectangle (3.1 m) | 6 | Dark green | Snooker-sized |
+| 19 | Last Orders | Rectangle + 1 big drop hole | 1 | Brown | One pocket, roll them in gently |
+| 20 | Horseshoe | U-shape | 6 | Olive | Lucky for some |
+
+**Obstacles:** islands are wooden blocks with a cushion all round (they bounce like a rail); bumpers are red pinball posts with a chrome cap that add a kick to a firm hit. Neither is a pocket. Each table's cloth colour lives in `lib/tables.js`.
 
 **Hard rule: never draw the playing table or the balls as images.** The code draws them so every pixel matches the physics. Art supplies everything *around* the table.
 
@@ -98,8 +110,12 @@ A recorded announcer: a warm Northern pub compere (an original voice, not an imp
 - **8-Ball:** break from behind the line. Table is open until someone pots after the break. Hit your own group first. Foul (in-off, missed everything, wrong ball first) gives the other side ball in hand anywhere. Black on the break goes back on the spot. Black before your group is cleared, or with a foul, loses the frame. More than two players: two teams, alternating shooters.
 - **Killer:** one shot each. Pot any ball or lose a life. A foul also loses a life. Pot the black for an extra life. Table re-racks when it is nearly empty. Last player standing wins.
 - **Pot Luck:** every ball scores its number. One pocket glows gold and doubles the score; it moves after every pot. Pot and you go again. Foul costs 5 points. Highest score after 8 rounds, or when the table is clear, wins.
-- **Swiss Cheese holes:** a fast ball skims straight across a drop hole; a slow one drops in.
+- **9-Ball:** balls 1 to 9 in a diamond. Always hit the lowest ball first. Pot something and go again. Whoever pots the 9 legally wins, even on a combination or the break. A 9 potted on a foul goes back on the spot.
+- **Cut-Throat (3 to 5 players):** the 15 balls are shared out in runs (three players: 1-5, 6-10, 11-15). Pot someone else's ball and you go again. When all your balls are gone you are knocked out. Last player with a ball left wins.
+- **Trick Shots:** five challenges per frame: a pot, a plant, threading between two blockers, a bank, and a long pot. Each is built for the table being played and checked by the physics, including with a slightly-off aim, before it is used. Three tries each: 3 points first time, 2, then 1. Everyone plays the same layout. Most points wins.
+- **Speed Pool:** one minute per visit on a fresh rack, timed by the server (the TV and phones show the clock). A ball in the pocket is a point; an in-off just costs time. The table re-racks if you clear it. Most balls wins.
+- **Drop holes** (Swiss Cheese, Sweetheart, Last Orders): a fast ball skims straight across; a slow one drops in.
 - **Free Play:** no rules, take turns, learn the tables. The captain can re-rack.
 - **Computer players:** the captain adds up to 3 from the phone lobby (COMPUTER PLAYERS) and can change their skill or remove them. A bot lists the pots it can see, test-plays the best ones through the real physics and rules, then shoots with a human-sized wobble. Easy pots about 1 in 3, Pub about half, Pro about 2 in 3 and plays position and safeties. Bots pause if every human leaves.
-- **Frames:** 1, best of 3 or best of 5. **Tables:** Roulette (random each frame), Grand Tour (all ten in order) or one chosen table.
+- **Frames:** 1, best of 3 or best of 5. **Tables:** Roulette (random each frame), Grand Tour (all twenty in order) or one chosen table.
 - **Aiming help** per player: Easy (long guide with ghost ball and both paths), Normal (guide to the first ball, short paths), Pro (short line only).

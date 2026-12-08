@@ -102,3 +102,58 @@ console.log('rules: OK');
   assert.strictEqual(g2.history.length, Rules.POTLUCK_ROUNDS * 2);
   console.log('rules: Pot Luck rounds OK');
 }
+
+// 9-Ball: lowest ball first, the 9 wins (even off another ball), a fouled 9 comes back.
+{
+  let g = game('nineball', 2);
+  assert.deepStrictEqual(g.balls.filter(b => b.id).map(b => b.id).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  let s = Rules.applyShot(g, result(g, { potted: [], firstHit: 1 }));
+  assert(!s.foul && Rules.shooterId(g) === 'p2');
+  s = Rules.applyShot(g, result(g, { potted: [], firstHit: 4 }));
+  assert(s.foul && /the 1 first/.test(s.reason), 'must hit the lowest first');
+  s = Rules.applyShot(g, result(g, { potted: [9, 0], firstHit: 1 }));
+  assert(s.foul && !s.frameOver && g.balls.some(b => b.id === 9), 'a 9 potted on a foul is spotted');
+  s = Rules.applyShot(g, result(g, { potted: [9], firstHit: 1 }));
+  assert(s.frameOver && g.winnerIds[0] === Rules.shooterId(g) || s.frameWinners.length === 1, 'legal 9 wins');
+}
+// Cut-Throat: balls shared out, potting theirs keeps the turn, last one with balls left wins.
+{
+  let g = game('cutthroat', 3);
+  assert.deepStrictEqual(g.owned, { p1: [1, 2, 3, 4, 5], p2: [6, 7, 8, 9, 10], p3: [11, 12, 13, 14, 15] });
+  g.breakShot = false;
+  let s = Rules.applyShot(g, result(g, { potted: [7], firstHit: 7 }));
+  assert(s.keepTurn, 'potting an opponent ball keeps the turn');
+  s = Rules.applyShot(g, result(g, { potted: [2], firstHit: 2 }));
+  assert(!s.keepTurn && Rules.shooterId(g) === 'p2', 'potting your own does not');
+  s = Rules.applyShot(g, result(g, { potted: [11, 12, 13, 14, 15], firstHit: 11 }));
+  assert(g.out.p3 && s.callouts.some(c => c.text === 'KNOCKED OUT!'));
+  s = Rules.applyShot(g, result(g, { potted: [6, 7, 8, 9, 10].filter(id => g.balls.some(b => b.id === id)), firstHit: 1 }));
+  assert(s.frameOver && s.frameWinners[0] === 'p1', 'last player with balls wins');
+}
+// Trick Shots: 3, 2, 1 points; three tries; next player gets the same layout.
+{
+  let g = game('trickshot', 2);
+  const tr = g.trick, layout = JSON.stringify(g.balls);
+  assert(tr && tr.sol && g.balls.some(b => b.id === tr.target) && !g.ballInHand);
+  const fail = () => Rules.applyShot(g, result(g, { potted: [], firstHit: null }));
+  fail(); fail();
+  assert.strictEqual(g.trick.tries, 3); assert.strictEqual(JSON.stringify(g.balls), layout, 'each try starts from the same layout');
+  const hit = { potted: [tr.target], firstHit: tr.kind === 'plant' ? tr.other : tr.target, banked: [tr.target] };
+  let s = Rules.applyShot(g, result(g, hit));
+  assert.strictEqual(s.points, 1); assert.strictEqual(g.scores.p1, 1); assert.strictEqual(Rules.shooterId(g), 'p2');
+  s = Rules.applyShot(g, result(g, hit));
+  assert.strictEqual(g.scores.p2, 3); assert(g.trick.pending, 'both done: the next trick is built');
+  Rules.prepare(g); assert.strictEqual(g.trick.no, 2); assert(!g.trick.pending);
+}
+// Speed Pool: points per ball, time up passes to the next player on a fresh rack, then the frame ends.
+{
+  let g = game('speed', 2);
+  let s = Rules.applyShot(g, result(g, { potted: [3, 4], firstHit: 1 }));
+  assert(s.keepTurn && g.scores.p1 === 2);
+  s = Rules.endVisit(g, null);
+  assert.strictEqual(Rules.shooterId(g), 'p2'); assert.strictEqual(g.balls.length, 16); assert(g.breakShot);
+  g.timeUp = true;
+  s = Rules.applyShot(g, result(g, { potted: [5], firstHit: 1 }));
+  assert(s.frameOver && s.frameWinners[0] === 'p1', 'most balls wins');
+}
+console.log('rules: 9-Ball, Cut-Throat, Trick Shots, Speed Pool OK');
