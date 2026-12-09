@@ -157,3 +157,29 @@ console.log('rules: OK');
   assert(s.frameOver && s.frameWinners[0] === 'p1', 'most balls wins');
 }
 console.log('rules: 9-Ball, Cut-Throat, Trick Shots, Speed Pool OK');
+
+for (const count of [3, 5, 7]) {
+  const teamGame = game('eightball', count);
+  const visits = [];
+  for (let turn = 0; turn < count * 8; turn++) {
+    visits.push(Rules.shooterId(teamGame));
+    Rules.applyShot(teamGame, result(teamGame, {}));
+  }
+  for (const side of Object.values(teamGame.teams)) {
+    visits.filter(id => side.includes(id)).forEach((id, i) => assert.strictEqual(id, side[i % side.length]));
+  }
+}
+for (const mode of ['eightball', 'nineball']) {
+  for (const rules of ['pub', 'league']) {
+    const match = game(mode, 2, { rules });
+    const dry = () => Rules.applyShot(match, { ...result(match, {}), railAfterHit: false });
+    assert.strictEqual(dry().foul, false, 'break exempt');
+    assert.strictEqual(dry().foul, rules === 'league', 'ordinary dry contact');
+  }
+}
+const black = game('eightball', 2);
+black.breakShot = false; black.groups.p1 = 'solids';
+black.balls = black.balls.filter(b => !b.id || b.id >= 8);
+const loss = Rules.applyShot(black, result(black, { firstHit: 8, potted: [0, 8] }));
+assert.deepStrictEqual(loss.callouts.map(c => c.text), ['IN-OFF ON THE BLACK']);
+assert.deepStrictEqual(loss.winnerIds, ['p2']);

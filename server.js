@@ -109,7 +109,7 @@ function createRoom(ip) {
   const code = newCode(); if (!code) return null;
   const room = {
     code, hostKey: secret(), tv: null, players: [], captainId: null, phase: 'lobby',
-    config: Rules.normaliseConfig({}), game: null, aim: null, shot: null, timers: new Set(),
+    tourNext: 0, config: Rules.normaliseConfig({}), game: null, aim: null, shot: null, timers: new Set(),
     lastActive: Date.now(), ip, nextId: 1
   };
   rooms.set(code, room);
@@ -137,7 +137,7 @@ function publicState(room) {
       shooter, ballInHand: g.ballInHand, breakShot: g.breakShot, golden: g.golden, shotNo: g.shotNo,
       order: g.order, teams: g.teams, frameWins: g.frameWins, lives: g.lives, scores: g.scores, out: g.out,
       groups: Object.fromEntries(g.order.map(id => [id, groupFor(id)])),
-      target: Rules.target(g), lastShot: g.lastShot, over: g.over, winnerIds: g.winnerIds, frameOver: g.frameOver,
+      lesson: g.lesson || null, target: g.lesson ? g.lesson.text : Rules.target(g), lastShot: g.lastShot, over: g.over, winnerIds: g.winnerIds, frameOver: g.frameOver,
       owned: g.owned, visited: g.visited,
       trick: g.trick && { no: g.trick.no, of: Rules.TRICKS_PER_FRAME, tries: g.trick.tries, text: g.trick.text, kind: g.trick.kind, target: g.trick.target },
       clockLeft: g.mode === 'speed' && room.clock && room.clock.key === speedKey(g) ? Math.max(0, room.clock.until - Date.now()) : null
@@ -166,18 +166,21 @@ function speedClock(room) {
 }
 
 /* ----------------------------------------------------------------- game */
-function startMatch(room) {
+function startMatch(room, replayTable) {
   const online = room.players.filter(p => p.online);
   room.players = online;
   const mode = Rules.MODES[room.config.mode];
   if (online.length < mode.min || online.length > mode.max) return false;
   clearTimers(room);
-  room.game = Rules.newGame(room.config, online);
+  const config = replayTable ? { ...room.config, table: replayTable } : room.config;
+  room.game = Rules.newGame(config, online);
+  room.game.tourOffset = room.tourNext;
   beginFrame(room);
   return true;
 }
 function beginFrame(room) {
   Rules.startFrame(room.game);
+  if (room.game.config.table === 'tour') room.tourNext = (room.game.tourOffset + room.game.frameNo) % TABLE_LIST.length;
   room.phase = 'intro'; room.aim = null; room.shot = null; room.clock = null;
   pushState(room);
   later(room, T.INTRO, () => { room.phase = 'aim'; pushState(room); });
@@ -212,6 +215,17 @@ function runShot(room, player, g, table, a, p, sx, sy) {
   touch(room);
   broadcast(room, { t: 'shot', ...room.shot });
   later(room, Math.round(res.duration * 1000 / SPEED) + T.SETTLE, () => {
+    if (g.lesson) {
+      const white = res.balls.find(b => b.id === 0), ring = g.lesson.ring;
+      const pot = res.potted.some(b => b.id === 1);
+      const onMark = white && ring && Math.hypot(white.x - ring.x, white.y - ring.y) <= ring.r;
+      const feedback = !white ? 'In-off. Try a softer stroke.' : !pot ? 'Missed the pot. Aim through the centre of the object ball.' :
+        !ring ? 'Straight pot made.' : onMark ? 'Pot made and the white landed in the ring.' : 'Pot made. Adjust power to land in the ring.';
+      broadcast(room, { t: 'lessonResult', text: feedback });
+      if (g.lesson.step === 3) { returnToLobby(room); return; }
+      setLessonShot(g, g.lesson.step + 1);
+      room.phase = 'aim'; room.shot = null; pushState(room); return;
+    }
     const sum = Rules.applyShot(g, res);
     Rules.prepare(g);
     afterShot(room, g, sum);
@@ -234,7 +248,27 @@ function validCue(g, table, p) {
 }
 
 /* ------------------------------------------------------------- messages */
+function setLessonShot(g, step) {
+  const prompts = ['Centre ball, 30% power. Pot the 1 straight into the middle pocket.',
+    'Top spin, about 20% power. Follow the 1 towards the ring.',
+    'Backspin, about 30% power. Draw the white back into the ring.'];
+  g.balls = [{ id: 0, x: 0, y: 0.04 }, { id: 1, x: 0, y: -0.15 }];
+  g.ballInHand = false; g.breakShot = false;
+  g.lesson = { step, text: 'Shot ' + step + '/3 · ' + prompts[step - 1],
+    ring: step === 1 ? null : { x: 0, y: step === 2 ? -0.44 : 0.18, r: 0.12 } };
+}
+function returnToLobby(room) {
+  clearTimers(room); room.game = null; room.phase = 'lobby'; room.shot = null; room.aim = null;
+  room.players = room.players.filter(p => p.online);
+  refreshCaptain(room); pushState(room);
+}
 const HANDLERS = {
+  warmup(ws, m, room, player) {
+    if (room.phase !== 'lobby' || player.id !== room.captainId) return;
+    const g = Rules.newGame(Rules.normaliseConfig({ mode: 'practice', table: 'local' }), [player]);
+    Rules.startFrame(g); setLessonShot(g, 1);
+    room.game = g; room.phase = 'aim'; room.shot = null; room.aim = null; pushState(room);
+  },
   host(ws, m) {
     detach(ws);
     let room = typeof m.code === 'string' ? rooms.get(m.code.toUpperCase()) : null;
@@ -295,7 +329,7 @@ const HANDLERS = {
       if (g.order.includes(player.id)) {
         const wasShooter = Rules.shooterId(g) === player.id;
         g.out[player.id] = true;
-        if (g.mode !== 'eightball' && wasShooter && room.phase === 'aim') skipTurn(g);
+        if (wasShooter && room.phase === 'aim') skipTurn(g);
       }
     }
     ws.room = null; ws.role = null; ws.playerId = null;
@@ -323,23 +357,22 @@ const HANDLERS = {
   },
   rematch(ws, m, room, player) {
     if (player.id !== room.captainId || room.phase !== 'matchEnd') return;
-    startMatch(room);
+    startMatch(room, m.sameTable === true ? room.game.tableId : null);
   },
   lobby(ws, m, room, player) {
     if (player.id !== room.captainId) return;
-    clearTimers(room); room.game = null; room.phase = 'lobby'; room.shot = null; room.aim = null;
-    room.players = room.players.filter(p => p.online);
-    refreshCaptain(room); pushState(room);
+    returnToLobby(room);
   },
   skip(ws, m, room, player) {
     if (player.id !== room.captainId || room.phase !== 'aim' || !room.game) return;
     const g = room.game;
+    if (g.lesson) return;
     skipTurn(g);
     if (!g.ballInHand) g.ballInHand = 'anywhere';
     room.aim = null; pushState(room);
   },
   rerack(ws, m, room, player) {
-    if (player.id !== room.captainId || room.phase !== 'aim' || !room.game || room.game.mode !== 'practice') return;
+    if (player.id !== room.captainId || room.phase !== 'aim' || !room.game || room.game.mode !== 'practice' || room.game.lesson) return;
     const g = room.game;
     g.balls = Rules.rack(TABLES[g.tableId], g.mode); g.breakShot = true; g.ballInHand = 'baulk';
     pushState(room);
@@ -442,6 +475,7 @@ function maybeBotTurn(room) {
   });
 }
 function skipTurn(g) {
+  if (g.teams) return Rules.nextTurn(g);
   const n = g.order.length;
   for (let k = 1; k <= n; k++) {
     const i = (g.turn + k) % n;

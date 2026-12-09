@@ -129,6 +129,8 @@ button:disabled { opacity: .4; }
       <label>GAME</label>
       <div class="row" id="modeRow"></div>
       <div class="sub" id="modeBlurb" style="text-align:left;margin-top:6px"></div>
+      <div id="rulesBox"><label>RULES</label><div class="row" id="rulesRow"><button data-r="pub">Pub rules</button><button data-r="league">League rules</button></div><small>League: after the break, pot a ball or reach a cushion after contact.</small></div>
+      <button id="warmupBtn">Three shots at The Local · optional warm-up</button>
       <label>COMPUTER PLAYERS</label>
       <div class="solo" id="soloTip">On your own? Add the computer to play against.</div>
       <div class="bots" id="botList"></div>
@@ -150,14 +152,15 @@ button:disabled { opacity: .4; }
 <section class="screen" id="game">
   <div id="bar"><img id="barImg" alt=""><div><div class="t1" id="barWho"></div><div class="t2" id="barWhat"></div></div><span id="pclock"></span><button id="menuBtn" aria-label="Menu">☰</button></div>
   <div id="tableWrap"><canvas id="mini"></canvas><div id="hint"></div></div>
-  <div id="watch">Watch the TV</div>
+  <button id="skipLesson" hidden>Finish warm-up · Back to lobby</button>
+    <div id="watch">Watch the TV</div>
   <div id="controls" class="off">
     <div id="fine">◀ DRAG HERE TO FINE-TUNE AIM ▶</div>
     <div class="mid">
       <div><div id="spin"><i id="spinDot"></i></div><div id="spinTxt">Centre</div></div>
       <div class="col">
         <button id="moveBtn" hidden>Move the white</button>
-        <div id="pull"><div class="fill" id="pullFill"></div><div class="stick" id="stick"></div><div class="lbl" id="pullLbl">PULL DOWN, LET GO</div><div class="pct" id="pct"></div></div>
+        <div id="pull"><div class="fill" id="pullFill"></div><div class="stick" id="stick"></div><div class="lbl" id="pullLbl">START HERE · PULL DOWN</div><div class="pct" id="pct"></div></div>
       </div>
     </div>
   </div>
@@ -170,6 +173,7 @@ button:disabled { opacity: .4; }
     <div class="sub" id="endSub" style="font-size:24px"></div>
     <div id="endCap" style="margin-top:24px;display:flex;flex-direction:column;gap:10px">
       <button class="go" id="rematchBtn">REMATCH</button>
+      <button id="sameTableBtn" hidden>Play this table again</button>
       <button id="lobbyBtn2">Back to lobby</button>
     </div>
   </div>
@@ -241,6 +245,8 @@ function renderLobby() {
   for (const b of $('framesRow').children) b.classList.toggle('sel', +b.dataset.f === c.frames);
   for (const b of $('livesRow').children) b.classList.toggle('sel', +b.dataset.l === c.lives);
   $('livesBox').hidden = c.mode !== 'killer';
+  $('rulesBox').hidden = !['eightball','nineball'].includes(c.mode);
+  for (const b of $('rulesRow').children) b.classList.toggle('sel', b.dataset.r === c.rules);
   renderBots();
   const md = catalog.modes[c.mode], n = state.players.filter(p => p.online).length;
   $('startBtn').disabled = n < md.min || n > md.max;
@@ -271,6 +277,9 @@ function renderBots() {
   }
 }
 function buildLobbyControls() {
+  $('warmupBtn').onclick = () => send({ t: 'warmup' });
+  $('skipLesson').onclick = () => send({ t: 'lobby' });
+  for (const b of $('rulesRow').children) b.onclick = () => send({ t: 'config', config: { rules: b.dataset.r } });
   const mr = $('modeRow');
   for (const m of Object.values(catalog.modes)) { const b = document.createElement('button'); b.dataset.m = m.id; b.textContent = m.name; b.onclick = () => send({ t: 'config', config: { mode: m.id } }); mr.appendChild(b); }
   const grid = $('tableGrid');
@@ -365,6 +374,7 @@ function drawMini() {
     cx.fillStyle = '#000'; cx.beginPath(); cx.arc(pk.hole[0], pk.hole[1], pk.holeR, 0, 7); cx.fill();
   });
   drawObstacles(cx, t);
+  if (g.lesson?.ring) { const {x,y,r} = g.lesson.ring; cx.beginPath(); cx.arc(x,y,r,0,Math.PI*2); cx.lineWidth=.009; cx.strokeStyle='#ffe982'; cx.stroke(); }
   if (g.ballInHand === 'baulk' && myTurn()) {
     const dd = t.rackDir, side = [-dd[1], dd[0]];
     cx.save(); cx.clip(mv.path); cx.fillStyle = 'rgba(120,190,255,.12)';
@@ -494,18 +504,21 @@ function renderSpin() {
 $('spin').addEventListener('pointerdown', e => { $('spin').setPointerCapture(e.pointerId); setSpin(e); });
 $('spin').addEventListener('pointermove', e => { if ($('spin').hasPointerCapture(e.pointerId)) setSpin(e); });
 // Pull back and let go.
-let pullY = null, lastTick = 0;
+let pullY = null, pullSpan = 1, lastTick = 0;
 const pull = $('pull');
-pull.addEventListener('pointerdown', e => { if (!myTurn()) return; pull.setPointerCapture(e.pointerId); pullY = e.clientY; local.p = 0; drawPull(); });
+pull.addEventListener('pointerdown', e => { if (!myTurn() || pullY !== null) return;
+  const travel = Math.min(pull.getBoundingClientRect().bottom, innerHeight) - e.clientY;
+  if (travel < 32) { toast('Start nearer the top of the cue'); return; }
+  pullSpan = Math.min(120, travel - 5); pull.setPointerCapture(e.pointerId); pullY = e.clientY; local.p = 0; drawPull(); });
 pull.addEventListener('pointermove', e => {
-  if (pullY === null) return;
-  const span = Math.max(180, innerHeight * 0.32);
+  if (pullY === null || !pull.hasPointerCapture(e.pointerId)) return;
+  const span = pullSpan;
   local.p = Math.max(0, Math.min(1, (e.clientY - pullY) / span));
   const tick = Math.floor(local.p * 10); if (tick !== lastTick) { lastTick = tick; buzz(6); }
   drawPull(); sendAim();
 });
-pull.addEventListener('pointerup', () => {
-  if (pullY === null) return; pullY = null;
+pull.addEventListener('pointerup', e => {
+  if (pullY === null || !pull.hasPointerCapture(e.pointerId)) return; pullY = null;
   if (local.p < 0.02) { local.p = 0; drawPull(); sendAim(true); toast('Pull down further, then let go'); return; }
   if (!local.has) { local.p = 0; drawPull(); toast('Aim first: touch the table'); return; }
   const g = state.game;
@@ -519,7 +532,7 @@ function drawPull() {
   $('pullFill').style.height = (local.p * 100) + '%';
   $('stick').style.transform = 'translateY(' + (local.p * 90) + 'px)';
   $('pct').textContent = local.p ? Math.round(local.p * 100) + '%' : '';
-  $('pullLbl').textContent = local.p ? (local.p > 0.85 ? 'BIG BREAK!' : local.p > 0.5 ? 'FIRM' : local.p > 0.2 ? 'MEDIUM' : 'GENTLE') : 'PULL DOWN, LET GO';
+  $('pullLbl').textContent = local.p ? (local.p > 0.85 ? 'BIG BREAK!' : local.p > 0.5 ? 'FIRM' : local.p > 0.2 ? 'MEDIUM' : 'GENTLE') : 'START HERE · PULL DOWN';
 }
 $('moveBtn').onclick = () => { moveMode = !moveMode; $('moveBtn').classList.toggle('sel', moveMode); updateHint(); };
 function updateHint() {
@@ -532,8 +545,8 @@ function updateHint() {
 /* ---------------------------------------------------------- menu sheet */
 $('menuBtn').onclick = () => {
   const cap = isCaptain();
-  $('skipBtn').hidden = !cap; $('endGameBtn').hidden = !cap;
-  $('rerackBtn').hidden = !(cap && state.game && state.game.mode === 'practice');
+  $('skipBtn').hidden = !cap || !!state.game.lesson; $('endGameBtn').hidden = !cap;
+  $('rerackBtn').hidden = !(cap && state.game && state.game.mode === 'practice' && !state.game.lesson);
   $('soundBtn').textContent = 'Vibrate: ' + (vibrate ? 'on' : 'off');
   $('sheet').classList.add('show');
 };
@@ -542,6 +555,7 @@ $('skipBtn').onclick = () => { send({ t: 'skip' }); $('sheet').classList.remove(
 $('rerackBtn').onclick = () => { send({ t: 'rerack' }); $('sheet').classList.remove('show'); };
 $('endGameBtn').onclick = () => { if (confirm('End this game for everyone?')) { send({ t: 'lobby' }); $('sheet').classList.remove('show'); } };
 $('soundBtn').onclick = () => { vibrate = !vibrate; store.set('vibrate', vibrate); $('soundBtn').textContent = 'Vibrate: ' + (vibrate ? 'on' : 'off'); };
+$('sameTableBtn').onclick = () => send({ t: 'rematch', sameTable: true });
 $('rematchBtn').onclick = () => send({ t: 'rematch' });
 $('lobbyBtn2').onclick = () => send({ t: 'lobby' });
 
@@ -558,6 +572,7 @@ function renderGame() {
   const t = BT.BY_ID[g.tableId];
   if (state.phase === 'intro') { $('barWho').textContent = t.name; $('barWhat').textContent = t.pocketCount + (t.pocketCount === 1 ? ' pocket · ' : ' pockets · ') + sh.name + ' breaks'; }
   else { $('barWho').textContent = mine ? 'Your shot' : sh.name + (state.phase === 'rolling' ? '' : sh.bot ? ' is lining one up' : ' is shooting'); $('barWhat').textContent = g.target + modeLine(g); }
+  $('skipLesson').hidden = !(g.lesson && isCaptain());
   const active = myTurn();
   $('controls').classList.toggle('off', !active);
   $('watch').classList.toggle('show', !active);
@@ -567,7 +582,8 @@ function renderGame() {
     buzz([30, 60, 30]); moveMode = !!g.ballInHand && g.ballInHand === 'baulk' ? false : false; $('moveBtn').classList.remove('sel');
     local.p = 0; drawPull(); cueOk = true;
     // Start aimed at the rack or straight up the table.
-    if (!local.has) { const c = g.balls.find(b => b.id === 0); if (c) { const tbl = BT.BY_ID[g.tableId]; local.a = Math.atan2(tbl.foot[1] - c.y, tbl.foot[0] - c.x); } }
+    if (g.lesson) { local.a = -Math.PI / 2; }
+    else if (!local.has) { const c = g.balls.find(b => b.id === 0); if (c) { const tbl = BT.BY_ID[g.tableId]; local.a = Math.atan2(tbl.foot[1] - c.y, tbl.foot[0] - c.x); } }
     local.has = true; sendAim(true);
     if (wakeOK()) navigator.wakeLock.request('screen').then(l => { wake = l; }).catch(() => {});
   }
@@ -600,6 +616,8 @@ function renderEnd() {
   $('endBig').textContent = g.over ? (iWon ? 'YOU WIN!' : (w ? w.name : '?') + ' WINS') : (iWon ? 'FRAME TO YOU!' : 'FRAME TO ' + (w ? w.name : '?').toUpperCase());
   if (w) BaulkAvatars.fill($('endImg'), avById[w.avatarId], true);
   $('endSub').textContent = g.over ? '' : 'Next frame starts in a moment…';
+  $('rematchBtn').textContent = state.config.table === 'tour' ? 'Continue tour — next table' : 'Rematch';
+  $('sameTableBtn').hidden = state.config.table !== 'tour';
   $('endCap').style.display = g.over && isCaptain() ? 'flex' : 'none';
   if (iWon) buzz([60, 40, 60, 40, 200]);
 }
@@ -613,6 +631,8 @@ function applyState(s) {
   if (!s.players.some(p => p.id === myId)) { show('join'); return; }
   if (s.phase === 'lobby') { anim = null; balls.clear(); mv.key = null; renderLobby(); return; }
   const g = s.game;
+  if (prevPhase === 'lobby' || g.shotNo < lastShotSeen) lastShotSeen = 0;
+  if (prevPhase === 'lobby' && g.lesson) { local.sx = local.sy = 0; renderSpin(); }
   if (prevPhase === 'lobby' || prevPhase === 'intro') mv.key = null;
   syncBalls(g.balls);
   if (g.lastShot && g.lastShot.shotNo > lastShotSeen) {
@@ -645,12 +665,13 @@ function connect() {
     else if (m.t === 'aim') { watchAim.a = m.a; watchAim.p = m.p; watchAim.has = true; }
     else if (m.t === 'place') { if (m.ok && !myTurn()) { const c = balls.get(0); if (c) { c.x = m.x; c.y = m.y; } } }
     else if (m.t === 'shot') { startShot(m); renderGameRolling(); }
+    else if (m.t === 'lessonResult') toast(m.text, 3200);
     else if (m.t === 'nope') toast(m.why, 2400);
     else if (m.t === 'serverRestarting') toast('Server restarting. Re-join with the new code on the TV.', 4000);
   };
   ws.onclose = () => { if (seat || wantJoin) $('net').style.display = 'block'; setTimeout(connect, Math.min(4000, 400 * ++retry)); };
 }
-function renderGameRolling() { $('controls').classList.add('off'); $('watch').classList.add('show'); $('watch').textContent = 'Watch the TV'; $('hint').textContent = ''; }
+function renderGameRolling() { lastPhase = 'rolling'; $('controls').classList.add('off'); $('watch').classList.add('show'); $('watch').textContent = 'Watch the TV'; $('hint').textContent = ''; }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { wake = null; if (!ws || ws.readyState > 1) connect(); } });
 
 fetch('/catalog.json').then(r => r.json()).then(c => {
