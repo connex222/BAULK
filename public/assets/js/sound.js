@@ -107,7 +107,7 @@
   function loadSamples() {
     for (const [key, names] of Object.entries(SAMPLE_FILES)) {
       for (const n of names) {
-        fetch('/assets/sfx/' + n + '.mp3?v=4').then(r => r.ok ? r.arrayBuffer() : null).then(ab => {
+        fetch('/assets/sfx/' + n + '.mp3?v=' + (key === 'pocket' ? 5 : 4)).then(r => r.ok ? r.arrayBuffer() : null).then(ab => {
           if (!ab) return;
           return new Promise(res => ctx.decodeAudioData(ab, res, () => res(null))).then(b => { if (b) (samples[key] = samples[key] || []).push(b); if (key === 'ambience' && b) loopAmbience(); if (key === 'roll' && b) useRollingSample(b); if (key === 'music' && b && musicWanted) music(true); });
         }).catch(() => {});
@@ -138,7 +138,7 @@
     ball(v, pan) { const p = pick('click'); play(p.buf, Math.min(1, Math.pow(v / 3.2, 0.75)) * 0.9, p.real ? rnd(0.95, 1.05) : rnd(0.92, 1.08), pan); },
     cushion(v, pan) { const p = pick('cushion'); play(p.buf, Math.min(1, Math.pow(v / 3, 0.8)) * 0.7, rnd(0.92, 1.08), pan); },
     jaw(v, pan) { const p = samples.cushion ? pick('cushion') : { buf: bufs.jaw[0] }; play(p.buf, Math.min(1, v / 2.5) * 0.7, rnd(1.05, 1.2), pan); },
-    pocket(v, pan) { const p = pick('pocket'); play(p.buf, 0.55 + Math.min(0.4, v / 6), rnd(0.95, 1.05), pan); },
+    pocket(v, pan) { const p = pick('pocket'); play(p.buf, 0.72 + Math.min(0.23, v / 8), rnd(0.95, 1.05), pan); },
     // Only the cue hitting the white: every ball and cushion contact after it has its own sound,
     // timed by the physics, so a pre-recorded break would double them up and drift out of sync.
     cue(v) { const p = pick('cue'); play(p.buf, Math.min(1, 0.25 + v / 6), rnd(0.95, 1.05), 0); },
