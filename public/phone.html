@@ -196,7 +196,7 @@ button:disabled { opacity: .4; }
 <div id="toast"></div>
 
 <script src="/shared/tables.js"></script>
-<script src="/shared/playback.js"></script>
+<script src="/shared/playback.js?v=2"></script>
 <script src="/assets/js/balls.js?v=3"></script>
 <script src="/assets/js/avatar-art.js?v=3"></script>
 <script>
@@ -359,7 +359,7 @@ function toScreen(x, y) { const c = Math.cos(mv.rot), s = Math.sin(mv.rot); retu
 function toTable(px, py) { const c = Math.cos(-mv.rot), s = Math.sin(-mv.rot); const x = (px - mv.cx) / mv.s, y = (py - mv.cy) / mv.s; return [x * c - y * s, x * s + y * c]; }
 function syncBalls(list) {
   const seen = new Set();
-  for (const b of list) { seen.add(b.id); let o = balls.get(b.id); if (!o) { o = { id: b.id, sprite: new BaulkBalls.Ball(b.id) }; balls.set(b.id, o); } o.x = b.x; o.y = b.y; o.show = true; }
+  for (const b of list) { seen.add(b.id); let o = balls.get(b.id); if (!o) { o = { id: b.id, sprite: new BaulkBalls.Ball(b.id) }; balls.set(b.id, o); } o.x = b.x; o.y = b.y; o.show = true; o.drop = null; }
   for (const o of balls.values()) if (!seen.has(o.id)) o.show = false;
 }
 function drawMini() {
@@ -397,8 +397,8 @@ function drawMini() {
   for (const o of balls.values()) {
     if (!o.show) continue;
     const [px, py] = toScreen(o.x, o.y);
-    cx.fillStyle = 'rgba(0,0,0,.35)'; cx.beginPath(); cx.arc(px + 1.5, py + 2, R * mv.s * 1.05, 0, 7); cx.fill();
-    const c = o.sprite.render(r, [0.2, 0.4, 1], [30, 90, 50], 0);
+    if (!o.drop) { cx.fillStyle = 'rgba(0,0,0,.35)'; cx.beginPath(); cx.arc(px + 1.5, py + 2, R * mv.s * 1.05, 0, 7); cx.fill(); }
+    const c = o.sprite.render(r * (o.drop ? o.scale : 1), [0.2, 0.4, 1], [30, 90, 50], o.drop ? o.shade : 0);
     cx.drawImage(c, px - c.width / 2 / d, py - c.height / 2 / d, c.width / d, c.height / d);
   }
   if (g.ballInHand && myTurn() && moveMode) {
@@ -441,15 +441,20 @@ function startShot(m) {
 function stepAnim(now) {
   if (!anim) return;
   const t = (now - anim.t0) / 1000; if (t < 0) return;
-  for (const p of anim.pots) if (p.t <= t && !p.done) { p.done = true; const o = balls.get(p.id); if (o) o.show = false; if (myTurn.last) buzz(30); }
+  for (const p of anim.pots) if (p.t <= t && !p.done) { p.done = true; const o = balls.get(p.id); if (o) o.drop = p; if (myTurn.last) buzz(30); }
   for (const [id, tr] of anim.tracks) {
     const o = balls.get(id); if (!o || !o.show) continue;
+    if (o.drop) {
+      const pose = BaulkPlayback.pocketPose(o.drop, mv.t.pockets[o.drop.pk].hole, t);
+      o.x = pose.x; o.y = pose.y; o.scale = pose.scale; o.shade = pose.shade; o.show = !pose.hidden;
+      continue;
+    }
     let i = tr.idx || 0; while (i < tr.length - 1 && tr[i + 1][0] <= t) i++; tr.idx = i;
     const a = tr[i], b = tr[Math.min(tr.length - 1, i + 1)];
     let x = a[1], y = a[2]; if (b[0] > a[0]) { const k = Math.min(1, (t - a[0]) / (b[0] - a[0])); x += (b[1] - a[1]) * k; y += (b[2] - a[2]) * k; }
     o.sprite.roll(x - o.x, y - o.y, R); o.x = x; o.y = y;
   }
-  if (t > anim.dur + 0.1) { anim = null; if (pendingState) { const s = pendingState; pendingState = null; applyState(s); } }
+  if (t > anim.dur + BaulkPlayback.dropDuration) { anim = null; if (pendingState) { const s = pendingState; pendingState = null; applyState(s); } }
 }
 
 /* ------------------------------------------------------------ aiming */

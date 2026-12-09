@@ -203,10 +203,10 @@ body.pointer { cursor: default; }
 
 <script src="/assets/js/qrcode.js"></script>
 <script src="/shared/tables.js"></script>
-<script src="/shared/playback.js"></script>
+<script src="/shared/playback.js?v=2"></script>
 <script src="/shared/announcer.js"></script>
 <script src="/assets/js/balls.js?v=3"></script>
-<script src="/assets/js/sound.js?v=6"></script>
+<script src="/assets/js/sound.js?v=7"></script>
 <script src="/assets/js/avatar-art.js?v=3"></script>
 <script>
 'use strict';
@@ -428,7 +428,8 @@ function drawBalls(now) {
   // Shadows first.
   for (const o of balls.values()) {
     if (!o.show) continue;
-    let k = 1; if (o.drop) k = Math.max(0, 1 - (now - o.drop.t0) / 260);
+    if (o.drop) continue;
+    const k = 1;
     const [px, py] = P(o.x, o.y), l = lampFor(o.x, o.y);
     const dx = o.x - l[0], dy = o.y - l[1];
     const sx2 = px + dx * view.s * 0.045, sy2 = py + dy * view.s * 0.045;
@@ -440,11 +441,9 @@ function drawBalls(now) {
     if (!o.show) continue;
     let rr = r, dim = 0, x = o.x, y = o.y;
     if (o.drop) {
-      const k = Math.min(1, (now - o.drop.t0) / 300);
-      x = o.drop.from[0] + (o.drop.to[0] - o.drop.from[0]) * Math.min(1, k * 1.6);
-      y = o.drop.from[1] + (o.drop.to[1] - o.drop.from[1]) * Math.min(1, k * 1.6);
-      rr = r * (1 - 0.35 * k); dim = 0.85 * k;
-      if (k >= 1) { o.show = false; continue; }
+      const pose = BaulkPlayback.pocketPose(o.drop.event, o.drop.hole, (now - o.drop.start) / 1000);
+      if (pose.hidden) { o.show = false; continue; }
+      x = pose.x; y = pose.y; rr *= pose.scale; dim = pose.shade;
     }
     const l = lampFor(x, y);
     const light = [l[0] - x, -(l[1] - y), 1.15];
@@ -580,7 +579,7 @@ function stepAnim(now) {
     else if (e.k === 'p') {
       SND.pocket(e.v, pan);
       const o = balls.get(e.id), pk = view.table.pockets[e.pk];
-      if (o) { o.x = e.x; o.y = e.y; o.drop = { t0: now, from: [e.x, e.y], to: pk.hole }; anim.potted.add(e.id); }
+      if (o) { o.x = e.x; o.y = e.y; o.drop = { event: e, hole: pk.hole, start: anim.t0 }; anim.potted.add(e.id); }
       flashes.push({ x: pk.hole[0], y: pk.hole[1], t0: now, gold: state && state.game && state.game.golden === e.pk });
     }
   }
@@ -595,7 +594,7 @@ function stepAnim(now) {
     o.x = x; o.y = y;
   }
   SND.rolling(speedSum);
-  if (t > anim.dur + 0.1) {
+  if (t > anim.dur + BaulkPlayback.dropDuration) {
     anim = null; SND.rolling(0);
     if (pendingState) { const s = pendingState; pendingState = null; applyState(s); }
   }

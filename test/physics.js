@@ -23,6 +23,8 @@ for (const t of TABLES) {
       const res = simulate(t, balls, { dir: [Math.cos(a), Math.sin(a)], speed: powerToSpeed(n === 0 ? 1 : rnd()), side: rnd() * 2 - 1, top: rnd() * 2 - 1 });
       const ms = Date.now() - t0; worst = Math.max(worst, ms); if (res.duration > 21) slow++;
       shots++; pots += res.potted.length;
+      assert.deepStrictEqual(res.events.filter(e => e.k === 'p').map(e => [e.id, e.pk, e.t]),
+        res.potted.map(p => [p.id, p.pocket, p.t]), 'every scored pot has a playback event');
       for (const b of res.balls) {
         assert(pointInPolygon([b.x, b.y], t.outline) || nearPocket(t, b), t.id + ': ball ' + b.id + ' escaped the table at ' + b.x.toFixed(3) + ',' + b.y.toFixed(3));
         for (const ob of t.obstacles) assert(!pointInPolygon([b.x, b.y], ob.pts), t.id + ': ball ' + b.id + ' ended up inside an ' + ob.kind);
