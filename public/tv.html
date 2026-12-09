@@ -134,15 +134,15 @@ body.pointer { cursor: default; }
 #net { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); background: #7a2a1a; color: #fff; padding: 8px 18px; border-radius: 10px; font-size: 22px; display: none; z-index: 5; }
 .brand { z-index:1; pointer-events:none; }
 #ui:has(#lobby.show) .brand { visibility:hidden; }
-.brand .tv-logo { width:150px; }
-#lobby .lobby-logo { display:block; width:450px; }
+.brand .tv-logo { width:90px; }
+#lobby .lobby-logo { display:block; width:345px; }
 #start .tv-logo { width:min(68vw, 60vh); }
 </style>
 </head>
 <body>
 <canvas id="scene"></canvas>
 <div id="ui">
-  <div class="brand"><img class="tv-logo" src="/assets/brand/baulk-logo.webp" alt="BAULK"><span id="tableName">Party pool</span></div>
+  <div class="brand"><img class="tv-logo" src="/assets/brand/baulk-logo.webp?v=break" alt="BAULK"><span id="tableName">Party pool</span></div>
   <div id="codeTag" hidden>Join: <b id="codeSmall"></b></div>
 
   <aside id="panel" hidden>
@@ -163,7 +163,7 @@ body.pointer { cursor: default; }
 
   <section id="lobby" class="overlay">
     <div class="left">
-      <h1><img class="lobby-logo" src="/assets/brand/baulk-logo.webp" alt="BAULK"></h1>
+      <h1><img class="lobby-logo" src="/assets/brand/baulk-logo.webp?v=break" alt="BAULK"></h1>
       <div class="tag">Ten crazy tables · Your phone is the cue</div>
       <div class="card joinbox">
         <div id="qr"></div>
@@ -199,7 +199,7 @@ body.pointer { cursor: default; }
   </section>
 </div>
 <div id="net">Reconnecting…</div>
-<div id="start"><img class="tv-logo" src="/assets/brand/baulk-logo.webp" alt="BAULK"><span>Press OK or click to start</span><small>This switches on the sound. Press F for full screen, M to mute.</small></div>
+<div id="start"><img class="tv-logo" src="/assets/brand/baulk-logo.webp?v=break" alt="BAULK"><span>Press OK or click to start</span><small>This switches on the sound. Press F for full screen, M to mute.</small></div>
 
 <script src="/assets/js/qrcode.js"></script>
 <script src="/shared/tables.js"></script>

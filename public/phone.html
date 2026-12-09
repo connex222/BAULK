@@ -94,7 +94,7 @@ button:disabled { opacity: .4; }
 #endImg { display: block; width: 180px; height: 240px; object-fit: cover; object-position: top; margin: 16px auto; border-radius: 16px; border: 3px solid var(--brass); }
 #net { position: fixed; left: 0; right: 0; top: 0; background: #7a2a1a; text-align: center; padding: 6px; font-size: 18px; display: none; z-index: 10; }
 .lobby-logo,.section-logo { display:block; height:auto; margin:0 auto 12px; }
-.lobby-logo { width:min(76%, 260px); }
+.lobby-logo { width:min(76%, 210px, 38vh); }
 .section-logo { width:108px; }
 .cue-logo { width:clamp(43px, 11vw, 65px); height:auto; flex:none; }
 </style>
@@ -104,7 +104,7 @@ button:disabled { opacity: .4; }
 
 <section class="screen" id="join">
   <div class="pad">
-    <h1><img class="lobby-logo" src="/assets/brand/baulk-logo.webp" alt="BAULK"></h1>
+    <h1><img class="lobby-logo" src="/assets/brand/baulk-logo.webp?v=break" alt="BAULK"></h1>
     <div class="sub">Your phone is the cue</div>
     <label for="code">TABLE CODE (ON THE TV)</label>
     <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text">
@@ -117,7 +117,7 @@ button:disabled { opacity: .4; }
 
 <section class="screen" id="lobby">
   <div class="pad">
-    <img class="section-logo" src="/assets/brand/baulk-logo.webp" alt="BAULK">
+    <img class="section-logo" src="/assets/brand/baulk-logo.webp?v=break" alt="BAULK">
     <div class="me" id="meCard">
       <img id="meImg" alt="Your character">
       <div style="flex:1;min-width:0">
@@ -155,7 +155,7 @@ button:disabled { opacity: .4; }
 </section>
 
 <section class="screen" id="game">
-  <div id="bar"><img id="barImg" alt=""><div><div class="t1" id="barWho"></div><div class="t2" id="barWhat"></div></div><img class="cue-logo" src="/assets/brand/baulk-logo.webp" alt="BAULK"><span id="pclock"></span><button id="menuBtn" aria-label="Menu">☰</button></div>
+  <div id="bar"><img id="barImg" alt=""><div><div class="t1" id="barWho"></div><div class="t2" id="barWhat"></div></div><img class="cue-logo" src="/assets/brand/baulk-logo.webp?v=break" alt="BAULK"><span id="pclock"></span><button id="menuBtn" aria-label="Menu">☰</button></div>
   <div id="tableWrap"><canvas id="mini"></canvas><div id="hint"></div></div>
   <button id="skipLesson" hidden>Finish warm-up · Back to lobby</button>
     <div id="watch">Watch the TV</div>
@@ -173,7 +173,7 @@ button:disabled { opacity: .4; }
 
 <section class="screen" id="end">
   <div class="pad">
-    <img class="section-logo" src="/assets/brand/baulk-logo.webp" alt="BAULK">
+    <img class="section-logo" src="/assets/brand/baulk-logo.webp?v=break" alt="BAULK">
     <div class="big" id="endBig"></div>
     <img id="endImg" alt="">
     <div class="sub" id="endSub" style="font-size:24px"></div>
@@ -186,7 +186,7 @@ button:disabled { opacity: .4; }
 </section>
 
 <div id="sheet"><div class="box">
-  <img class="section-logo" src="/assets/brand/baulk-logo.webp" alt="BAULK">
+  <img class="section-logo" src="/assets/brand/baulk-logo.webp?v=break" alt="BAULK">
   <button id="skipBtn">Skip this player's turn</button>
   <button id="rerackBtn">Re-rack the balls</button>
   <button id="endGameBtn">End game, back to lobby</button>
