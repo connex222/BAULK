@@ -80,7 +80,7 @@ body.pointer { cursor: default; }
 /* Overlays */
 .overlay { position: absolute; inset: 0; display: none; }
 .overlay.show { display: block; }
-#lobby .left { position: absolute; left: 70px; top: 150px; width: 760px; }
+#lobby .left { position: absolute; left: 70px; top: 96px; width: 760px; }
 #lobby h1 { font-size: 150px; margin: 0; line-height: .9; letter-spacing: 22px; color: var(--brass); text-shadow: 0 6px 0 #4a3010, 0 0 60px rgba(212,167,58,.35); }
 #lobby .tag { font-size: 34px; letter-spacing: 3px; color: #e9dfc6; margin: 14px 0 34px; }
 .joinbox { display: flex; gap: 30px; align-items: center; padding: 26px; }
@@ -89,7 +89,7 @@ body.pointer { cursor: default; }
 .joinbox .how { font-size: 30px; line-height: 1.35; }
 .joinbox .code { font-size: 96px; letter-spacing: 16px; color: #fff; line-height: 1; margin-top: 8px; }
 .joinbox .url { font-size: 24px; color: var(--brass); word-break: break-all; }
-#lobby .right { position: absolute; left: 880px; top: 150px; width: 560px; }
+#lobby .right { position: absolute; left: 880px; top: 96px; width: 560px; }
 #lobby .right h2 { font-weight: 400; font-size: 30px; letter-spacing: 3px; color: #cdbf9e; margin: 0 0 14px; }
 #lobbyPlayers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
 .lp { text-align: center; }
@@ -100,10 +100,12 @@ body.pointer { cursor: default; }
 .empty { border: 3px dashed rgba(255,255,255,.15); border-radius: 14px; height: 160px; width: 120px; margin: 0 auto; }
 #lobbyCfg { margin-top: 26px; padding: 18px 22px; font-size: 28px; line-height: 1.4; }
 #lobbyCfg b { color: var(--brass); font-weight: 400; }
-#tablesStrip { position: absolute; left: 70px; bottom: 40px; display: flex; gap: 16px; }
-#tablesStrip figure { margin: 0; text-align: center; font-size: 18px; color: #cdbf9e; opacity: .55; transition: opacity .4s, transform .4s; }
-#tablesStrip figure.hi { opacity: 1; transform: translateY(-8px); color: #fff; }
-#tablesStrip canvas { width: 118px; height: 80px; display: block; }
+/* Every table on show: two rows of ten across the full width, so none falls off the edge. */
+#tablesStrip { position: absolute; left: 70px; right: 70px; bottom: 16px; display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px 12px; padding: 10px 14px 8px; background: rgba(14,10,6,.96); border: 1px solid rgba(212,167,58,.25); border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.6); }
+#tablesStrip figure { margin: 0; display: flex; flex-direction: column; align-items: center; font-size: 17px; color: #cdbf9e; opacity: .55; transition: opacity .4s, transform .4s; min-width: 0; }
+#tablesStrip figure.hi { opacity: 1; transform: scale(1.12); color: #fff; }
+#tablesStrip canvas { width: 100px; height: 68px; display: block; }
+#tablesStrip figcaption { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
 #intro { background: radial-gradient(ellipse at center, rgba(0,0,0,.25), rgba(0,0,0,.85)); }
 #intro .frame { position: absolute; left: 0; right: 0; top: 150px; text-align: center; font-size: 46px; letter-spacing: 10px; color: #cdbf9e; }
@@ -164,7 +166,7 @@ body.pointer { cursor: default; }
   <section id="lobby" class="overlay">
     <div class="left">
       <h1><img class="lobby-logo" src="/assets/brand/baulk-logo.webp?v=break" alt="BAULK"></h1>
-      <div class="tag">Ten crazy tables · Your phone is the cue</div>
+      <div class="tag">Twenty crazy tables · Your phone is the cue</div>
       <div class="card joinbox">
         <div id="qr"></div>
         <div>
@@ -206,7 +208,7 @@ body.pointer { cursor: default; }
 <script src="/shared/playback.js?v=2"></script>
 <script src="/shared/announcer.js"></script>
 <script src="/assets/js/balls.js?v=3"></script>
-<script src="/assets/js/sound.js?v=7"></script>
+<script src="/assets/js/sound.js?v=8"></script>
 <script src="/assets/js/avatar-art.js?v=3"></script>
 <script>
 'use strict';
@@ -733,7 +735,7 @@ function renderLobby() {
     box.appendChild(d);
   }
   const m = catalog && catalog.modes[s.config.mode];
-  const tbl = s.config.table === 'random' ? 'Table roulette (random)' : s.config.table === 'tour' ? 'Grand tour (all ten in turn)' : (BT.BY_ID[s.config.table] || {}).name;
+  const tbl = s.config.table === 'random' ? 'Table roulette (random)' : s.config.table === 'tour' ? 'Grand tour (every table in turn)' : (BT.BY_ID[s.config.table] || {}).name;
   const cap = s.players.find(p => p.id === s.captainId);
   $('lobbyCfg').innerHTML = '';
   const lines = [

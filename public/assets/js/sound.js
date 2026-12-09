@@ -186,6 +186,7 @@
   // The recorded cloth rumble replaces the built-in one once it has loaded.
   function useRollingSample(buf) { if (rollFilter) loopRoll(buf); }
   let musicSrc = null, musicGain = null, musicWanted = false;
+  const MUSIC_VOL = 0.6, MUSIC_DUCK = 0.15; // lobby music: clearly audible on TV speakers, ducked under the voice
   function music(on) {
     musicWanted = on;
     if (!ctx || !samples.music) return;
@@ -193,7 +194,7 @@
       musicSrc = ctx.createBufferSource(); musicSrc.buffer = samples.music[0]; musicSrc.loop = true;
       musicGain = ctx.createGain(); musicGain.gain.value = 0; musicSrc.connect(musicGain); musicGain.connect(master); musicSrc.start();
     }
-    if (musicGain) musicGain.gain.setTargetAtTime(on ? 0.22 : 0, ctx.currentTime, 0.6);
+    if (musicGain) musicGain.gain.setTargetAtTime(on ? MUSIC_VOL : 0, ctx.currentTime, 0.6);
   }
   S.music = music;
   let ambienceOn = false;
@@ -226,11 +227,11 @@
       if (!buf || !ctx) { vo.busy = false; return voNext(); }
       const src = ctx.createBufferSource(); src.buffer = buf;
       const g = ctx.createGain(); g.gain.value = 1.0; src.connect(g); g.connect(master);
-      if (musicGain && musicWanted) musicGain.gain.setTargetAtTime(0.08, ctx.currentTime, 0.1); // duck the music under the voice
+      if (musicGain && musicWanted) musicGain.gain.setTargetAtTime(MUSIC_DUCK, ctx.currentTime, 0.1); // duck the music under the voice
       if (crowdBus) crowdBus.gain.setTargetAtTime(0.3, ctx.currentTime, 0.05); // and the crowd, so the voice stays clear
       src.onended = () => {
         vo.busy = false;
-        if (musicGain && musicWanted) musicGain.gain.setTargetAtTime(0.22, ctx.currentTime, 0.4);
+        if (musicGain && musicWanted) musicGain.gain.setTargetAtTime(MUSIC_VOL, ctx.currentTime, 0.4);
         if (crowdBus && !vo.queue.length) crowdBus.gain.setTargetAtTime(1, ctx.currentTime, 0.3);
         setTimeout(voNext, 120);
       };
