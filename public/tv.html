@@ -647,6 +647,7 @@ function frame(now) {
   stepAnim(now);
   sx.drawImage(view.bg, 0, 0);
   if (state && state.game && state.phase !== 'lobby') {
+    if (state.game.lesson?.ring) { const {x,y,r} = state.game.lesson.ring, [px,py] = P(x,y); sx.save(); sx.beginPath(); sx.arc(px,py,r*view.s,0,Math.PI*2); sx.strokeStyle='#ffe982'; sx.lineWidth=3*DPR; sx.stroke(); sx.restore(); }
     drawEffects(now);
     drawGuide();
     drawBalls(now);
@@ -748,7 +749,7 @@ function renderPanel() {
   const s = state, g = s.game;
   $('panel').hidden = false; $('codeTag').hidden = false; $('codeSmall').textContent = s.code;
   const m = catalog && catalog.modes[g.mode];
-  $('modeName').textContent = m ? m.name : g.mode;
+  $('modeName').textContent = g.lesson ? 'Three shots at The Local' : m ? m.name : g.mode;
   $('modeSub').textContent = 'Frame ' + g.frameNo + (g.frames > 1 ? ' of ' + g.frames : '') + ' · ' + view.table.name + ' · ' + view.table.pocketCount + (view.table.pocketCount === 1 ? ' pocket' : ' pockets');
   const box = $('players'); box.innerHTML = '';
   const onTable = new Set(g.balls.map(b => b.id));
@@ -885,7 +886,7 @@ function renderEnd() {
   for (const id of ids) { const p = s.players.find(x => x.id === id) || { name: '?' }; const f = document.createElement('figure'); f.appendChild(imgFor(p, true)); const c = document.createElement('figcaption'); c.textContent = p.name; f.appendChild(c); w.appendChild(f); }
   const parts = g.order.map(id => nameOf(id) + ' ' + (SCORED[g.mode] && !g.over ? g.scores[id] + (g.mode === 'speed' ? ' balls' : ' pts') : (g.frameWins[id] || 0)));
   $('endScore').textContent = g.frames > 1 || SCORED[g.mode] ? parts.join('  ·  ') : '';
-  $('endNote').textContent = g.over ? 'Captain: Rematch or Back to lobby on your phone' : 'Next frame coming up…';
+  $('endNote').textContent = sum.foul && sum.reason ? sum.reason : g.over ? 'Captain: Rematch or Back to lobby on your phone' : 'Next frame coming up…';
   SND.win();
   if (!g.over) sayLines(ids.length === 1 ? voKey('frame_', ids[0]) : null);
   else if (ids.length > 1 && g.teams) sayLines('team_wins');
@@ -910,6 +911,7 @@ function applyState(s) {
   }
   $('lobby').classList.remove('show');
   if (SND.music) SND.music(false);
+  if (!prev?.game || g.shotNo < shownShot) shownShot = 0;
   const frameKey = g.frameNo + ':' + g.tableId + ':' + (prev && prev.game ? 'g' : 'n');
   setTable(g.tableId, false);
   if (frameKey !== lastFrameKey && s.phase === 'intro') { balls.clear(); }
