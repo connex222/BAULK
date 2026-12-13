@@ -461,7 +461,9 @@ function stepAnim(now) {
 const local = { a: -Math.PI / 2, p: 0, sx: 0, sy: 0, has: false };
 const watchAim = { a: 0, p: 0, has: false };
 let moveMode = false, cueOk = true, lastSend = 0, sendTimer = null;
-function myTurn() { const r = !!(state && state.game && state.phase === 'aim' && state.game.shooter === myId); myTurn.last = state && state.game && state.game.shooter === myId; return r; }
+// Set when this phone sends a shot: the server's next state is still on its way, so stop aiming and shooting until it arrives.
+let shotSent = false;
+function myTurn() { const r = !!(!shotSent && !anim && state && state.game && state.phase === 'aim' && state.game.shooter === myId); myTurn.last = state && state.game && state.game.shooter === myId; return r; }
 function sendAim(force) {
   const now = performance.now();
   if (!force && now - lastSend < 50) { clearTimeout(sendTimer); sendTimer = setTimeout(() => sendAim(true), 55); return; }
@@ -536,8 +538,9 @@ pull.addEventListener('pointerup', e => {
   const g = state.game;
   if (g.ballInHand && !cueOk) { local.p = 0; drawPull(); toast('Put the white somewhere legal'); return; }
   send({ t: 'shoot', a: local.a, p: local.p, sx: local.sx, sy: local.sy });
+  shotSent = true;
   buzz([10, 30, 40]);
-  local.p = 0; drawPull();
+  local.p = 0; drawPull(); renderGameRolling();
 });
 pull.addEventListener('pointercancel', () => { pullY = null; local.p = 0; drawPull(); });
 function drawPull() {
@@ -639,7 +642,7 @@ function applyState(s) {
   pclock.on = !!(s.game && s.phase !== 'lobby' && s.game.mode === 'speed' && s.game.clockLeft != null && !s.game.frameOver);
   if (pclock.on) pclock.until = performance.now() + s.game.clockLeft;
   const prevPhase = state && state.phase;
-  state = s;
+  state = s; shotSent = false;
   if (!s.players.some(p => p.id === myId)) { show('join'); return; }
   if (s.phase === 'lobby') { anim = null; balls.clear(); mv.key = null; renderLobby(); return; }
   const g = s.game;
@@ -678,7 +681,7 @@ function connect() {
     else if (m.t === 'place') { if (m.ok && !myTurn()) { const c = balls.get(0); if (c) { c.x = m.x; c.y = m.y; } } }
     else if (m.t === 'shot') { startShot(m); renderGameRolling(); }
     else if (m.t === 'lessonResult') toast(m.text, 3200);
-    else if (m.t === 'nope') toast(m.why, 2400);
+    else if (m.t === 'nope') { toast(m.why, 2400); if (shotSent) { shotSent = false; if (state && state.game) { lastPhase = state.phase; renderGame(); } } }
     else if (m.t === 'serverRestarting') toast('Server restarting. Re-join with the new code on the TV.', 4000);
   };
   ws.onclose = () => { if (seat || wantJoin) $('net').style.display = 'block'; setTimeout(connect, Math.min(4000, 400 * ++retry)); };
