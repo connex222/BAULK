@@ -882,6 +882,12 @@ function runIntro() {
 }
 
 /* ------------------------------------------------------- end screens */
+// The end card covers the call-outs, so let the last shot's call-outs ("BANK SHOT!", "GAME SHOT!") finish first.
+function renderEndAfterCallouts(phase) {
+  if (!state || state.phase !== phase) return;
+  if (callBusy || callQueue.length) { setTimeout(() => renderEndAfterCallouts(phase), 200); return; }
+  renderEnd();
+}
 function renderEnd() {
   const s = state, g = s.game;
   const sum = g.lastShot || {};
@@ -929,7 +935,7 @@ function applyState(s) {
   if (s.phase === 'intro' && lastPhase !== 'intro') { callQueue.length = 0; runIntro(); }
   if (s.phase !== 'intro') $('intro').classList.remove('show');
   if (g.lastShot && g.lastShot.shotNo > shownShot && s.phase !== 'intro') { shownShot = g.lastShot.shotNo; queueCallouts(g.lastShot); }
-  if (s.phase === 'frameEnd' || s.phase === 'matchEnd') { if (lastPhase !== s.phase) setTimeout(renderEnd, 1600); }
+  if (s.phase === 'frameEnd' || s.phase === 'matchEnd') { if (lastPhase !== s.phase) setTimeout(() => renderEndAfterCallouts(s.phase), 1600); }
   else $('endScreen').classList.remove('show');
   if (s.phase === 'aim' && (lastShooter !== g.shooter || lastPhase !== 'aim')) {
     aim.live = false; cueAnim.pull = 0.03;
